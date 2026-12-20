@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Bell, CalendarDays, Clock3, Compass, MapPin, MoonStar, Settings2, Sun,
-  X, LoaderCircle, ChevronDown, LocateFixed,
+  X, LoaderCircle, LocateFixed,
 } from "lucide-react";
 import {
   getProvinces, getRegencies, getDistricts, getVillages, reverseGeocode,
