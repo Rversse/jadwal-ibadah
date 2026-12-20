@@ -68,6 +68,8 @@ export default function App() {
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
+  const timings = prayerDay?.timings;
+
   useEffect(() => {
     if (!remindersEnabled || notificationPermission !== "granted" || !timings) return;
     const upcoming = [
@@ -90,7 +92,6 @@ export default function App() {
   const date = new Intl.DateTimeFormat("id-ID", {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   }).format(now);
-  const timings = prayerDay?.timings;
   const prayers: PrayerItem[] = [
     { name: "Subuh", time: timings?.Fajr ?? "--:--", icon: MoonStar, key: "Fajr" },
     { name: "Zuhur", time: timings?.Dhuhr ?? "--:--", icon: Sun, key: "Dhuhr" },
