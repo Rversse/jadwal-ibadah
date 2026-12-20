@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Bell, CalendarDays, Clock3, Compass, MapPin, MoonStar, Settings2, Sun,
-  X, LoaderCircle, LocateFixed,
+  Bell, BellRing, CalendarDays, Clock3, Compass, MapPin, MoonStar, Settings2, Sun,
+  X, LoaderCircle, LocateFixed, Download,
 } from "lucide-react";
 import {
   getProvinces, getRegencies, getDistricts, getVillages, reverseGeocode,
@@ -10,6 +10,7 @@ import {
 } from "./services/locationService";
 import { addMinutes, fetchPrayerTimes, formatCountdown, minutesUntil, type PrayerDay } from "./services/prayerApi";
 
+type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type Region = { code: string; name: string };
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 
@@ -30,6 +31,10 @@ export default function App() {
   const [districtCode, setDistrictCode] = useState("");
   const [villageCode, setVillageCode] = useState("");
   const [regionLoading, setRegionLoading] = useState(false);
+  const [remindersEnabled, setRemindersEnabled] = useState(() => localStorage.getItem("jadwal-ibadah-reminders") === "true");
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => "Notification" in window ? Notification.permission : "denied");
+  const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [installMessage, setInstallMessage] = useState("");
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -56,13 +61,37 @@ export default function App() {
     return () => { active = false; window.clearInterval(refresh); };
   }, [location?.latitude, location?.longitude]);
 
+  useEffect(() => {
+    const handler = (event: Event) => { event.preventDefault(); setInstallPrompt(event as BeforeInstallPromptEvent); };
+    window.addEventListener("beforeinstallprompt", handler);
+    window.addEventListener("appinstalled", () => { setInstallPrompt(null); setInstallMessage("Aplikasi berhasil dipasang."); });
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  const timings = prayerDay?.timings;
+
+  useEffect(() => {
+    if (!remindersEnabled || notificationPermission !== "granted" || !timings) return;
+    const upcoming = [
+      ["Subuh", timings.Fajr], ["Zuhur", timings.Dhuhr], ["Asar", timings.Asr],
+      ["Magrib", timings.Maghrib], ["Isya", timings.Isha],
+    ];
+    const current = now.toTimeString().slice(0, 5);
+    if (now.getSeconds() > 20) return;
+    const prayer = upcoming.find(([, time]) => time === current);
+    if (!prayer) return;
+    const key = `jadwal-ibadah-notified-${now.toLocaleDateString("en-CA")}-${prayer[0]}`;
+    if (localStorage.getItem(key)) return;
+    new Notification(`Waktu salat ${prayer[0]}`, { body: `Sudah masuk waktu ${prayer[0]}.`, icon: `${import.meta.env.BASE_URL}pwa-192.svg`, tag: key });
+    localStorage.setItem(key, "true");
+  }, [now, remindersEnabled, notificationPermission, timings]);
+
   const clock = new Intl.DateTimeFormat("id-ID", {
     hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
   }).format(now);
   const date = new Intl.DateTimeFormat("id-ID", {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
   }).format(now);
-  const timings = prayerDay?.timings;
   const prayers: PrayerItem[] = [
     { name: "Subuh", time: timings?.Fajr ?? "--:--", icon: MoonStar, key: "Fajr" },
     { name: "Zuhur", time: timings?.Dhuhr ?? "--:--", icon: Sun, key: "Dhuhr" },
@@ -79,6 +108,23 @@ export default function App() {
   const sunrise = timings?.Sunrise ?? "--:--";
   const duha = timings ? addMinutes(timings.Sunrise, 15) : "--:--";
   const hijri = prayerDay?.hijri;
+
+  async function enableReminders() {
+    if (!("Notification" in window)) { setError("Browser ini tidak mendukung notifikasi."); return; }
+    const permission = await Notification.requestPermission();
+    setNotificationPermission(permission);
+    const enabled = permission === "granted";
+    setRemindersEnabled(enabled);
+    localStorage.setItem("jadwal-ibadah-reminders", String(enabled));
+    if (!enabled) setError("Izin notifikasi belum diberikan. Periksa pengaturan browser.");
+  }
+  async function installApp() {
+    if (!installPrompt) return;
+    await installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    setInstallMessage(choice.outcome === "accepted" ? "Aplikasi sedang dipasang." : "Pemasangan dibatalkan.");
+    setInstallPrompt(null);
+  }
 
   async function detectLocation() {
     if (!navigator.geolocation) { setError("GPS tidak didukung browser ini."); return; }
@@ -163,7 +209,7 @@ export default function App() {
         <div className="brand-mark"><MoonStar size={21}/></div>
         <div><p className="text-sm font-semibold tracking-wide text-white">JADWAL IBADAH</p><p className="text-xs text-white/50">Ruang ibadah keluarga</p></div>
       </a>
-      <button className="icon-button" aria-label="Pengaturan"><Settings2 size={19}/></button>
+      <div className="flex items-center gap-2">{installPrompt && <button className="install-button" onClick={()=>void installApp()}><Download size={15}/> Pasang</button>}<button className="icon-button" aria-label="Pengaturan pengingat" onClick={()=>void enableReminders()}><Settings2 size={19}/></button></div>
     </header>
 
     <section className="hero-panel mt-8 overflow-hidden rounded-[2rem] p-6 sm:p-10">
@@ -189,6 +235,7 @@ export default function App() {
       <div className="hero-orb hero-orb-one"/><div className="hero-orb hero-orb-two"/>
     </section>
 
+    {installMessage && <p className="mt-3 text-xs text-[#68776e]">{installMessage}</p>}
     {error && <div className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><span>{error}</span><button onClick={()=>setError("")} aria-label="Tutup pesan"><X size={16}/></button></div>}
 
     <section className="mt-8">
@@ -235,6 +282,10 @@ export default function App() {
       </article>
     </section>
 
+    <section className="reminder-panel mt-5">
+      <div className="flex items-start gap-3"><span className="feature-icon"><BellRing size={19}/></span><div className="min-w-0 flex-1"><p className="font-semibold text-[#1b3028]">Pengingat waktu salat</p><p className="mt-1 text-sm text-[#77847b]">{remindersEnabled && notificationPermission === "granted" ? "Pengingat aktif saat aplikasi terbuka." : "Aktifkan notifikasi agar browser mengingatkan saat masuk waktu salat. Aplikasi harus tetap terbuka."}</p><button className="reminder-toggle mt-3" onClick={()=>void enableReminders()}>{remindersEnabled && notificationPermission === "granted" ? "Perbarui izin notifikasi" : "Aktifkan pengingat"}</button></div></div>
+    </section>
+
     <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#e6e9e4] py-6 text-xs text-[#929c94] sm:flex-row">
       <span>Jadwal Ibadah · Untuk penggunaan pribadi dan keluarga</span>
       <span>Perhitungan AlAdhan · Kemenag Indonesia (Metode 20)</span>
@@ -257,3 +308,5 @@ export default function App() {
   </div>}
   </main>;
 }
+
+// PWA install and prayer reminder interactions.
