@@ -31,6 +31,7 @@ export default function App() {
   const [districtCode, setDistrictCode] = useState("");
   const [villageCode, setVillageCode] = useState("");
   const [regionLoading, setRegionLoading] = useState(false);
+  const [regionError, setRegionError] = useState("");
   const [remindersEnabled, setRemindersEnabled] = useState(() => localStorage.getItem("jadwal-ibadah-reminders") === "true");
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => "Notification" in window ? Notification.permission : "denied");
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
@@ -149,21 +150,31 @@ export default function App() {
     }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 300000 });
   }
 
+  async function loadProvinceOptions() {
+    setRegionLoading(true);
+    setRegionError("");
+    try {
+      const data = await getProvinces();
+      if (!data.length) throw new Error("Server mengirim daftar provinsi kosong.");
+      setProvinces(data);
+    } catch (err) {
+      setProvinces([]);
+      setRegionError(err instanceof Error ? err.message : "Data provinsi gagal dimuat. Periksa koneksi internet lalu coba lagi.");
+    } finally { setRegionLoading(false); }
+  }
   async function openLocationPicker() {
     setLocationModal(true);
     if (provinces.length) return;
-    setRegionLoading(true);
-    try { setProvinces(await getProvinces()); }
-    catch { setError("Data wilayah tidak dapat dimuat. Periksa koneksi internet."); }
-    finally { setRegionLoading(false); }
+    await loadProvinceOptions();
   }
   async function changeProvince(code: string) {
+    setRegionError("");
     setProvinceCode(code); setRegencyCode(""); setDistrictCode(""); setVillageCode("");
     setRegencies([]); setDistricts([]); setVillages([]);
     if (!code) return;
     setRegionLoading(true);
     try { setRegencies(await getRegencies(code)); }
-    catch { setError("Gagal memuat kabupaten/kota."); }
+    catch (err) { setRegionError(err instanceof Error ? err.message : "Gagal memuat kabupaten/kota. Coba pilih ulang provinsi."); }
     finally { setRegionLoading(false); }
   }
   async function changeRegency(code: string) {
@@ -172,7 +183,7 @@ export default function App() {
     if (!code) return;
     setRegionLoading(true);
     try { setDistricts(await getDistricts(code)); }
-    catch { setError("Gagal memuat kecamatan."); }
+    catch (err) { setRegionError(err instanceof Error ? err.message : "Gagal memuat kecamatan. Coba pilih ulang kabupaten/kota."); }
     finally { setRegionLoading(false); }
   }
   async function changeDistrict(code: string) {
@@ -180,7 +191,7 @@ export default function App() {
     if (!code) return;
     setRegionLoading(true);
     try { setVillages(await getVillages(code)); }
-    catch { setError("Daftar desa tidak tersedia. Kecamatan tetap bisa dipilih."); }
+    catch (err) { setRegionError(err instanceof Error ? err.message : "Daftar desa tidak tersedia. Kecamatan tetap bisa dipilih."); }
     finally { setRegionLoading(false); }
   }
   async function applyManualLocation() {
@@ -296,6 +307,8 @@ export default function App() {
     <section className="location-modal" role="dialog" aria-modal="true" aria-labelledby="location-title">
       <div className="flex items-start justify-between gap-4"><div><p className="eyebrow-dark">PENGATURAN LOKASI</p><h2 id="location-title" className="mt-1 text-xl font-semibold text-[#182c25]">Pilih lokasi manual</h2><p className="mt-1 text-sm text-[#77847b]">Pilih minimal sampai kecamatan. Desa/kelurahan bersifat opsional.</p></div><button className="modal-close" onClick={()=>setLocationModal(false)} aria-label="Tutup"><X size={18}/></button></div>
       {regionLoading && <p className="mt-4 flex items-center gap-2 text-sm text-[#77847b]"><LoaderCircle size={15} className="animate-spin"/> Memuat data wilayah…</p>}
+      {regionError && <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-3 py-3 text-sm text-red-700"><p>{regionError}</p><button className="mt-2 font-semibold underline" onClick={()=>void loadProvinceOptions()}>Coba muat ulang provinsi</button></div>}
+      {!regionLoading && !regionError && provinces.length === 0 && <p className="mt-3 text-xs text-[#9a654d]">Daftar provinsi belum tersedia. Tekan muat ulang jika koneksi sudah normal.</p>}
       <div className="mt-5 grid gap-3">
         <label className="field-label">Provinsi<select value={provinceCode} onChange={event=>void changeProvince(event.target.value)}><option value="">Pilih provinsi</option>{provinces.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
         <label className="field-label">Kabupaten / Kota<select value={regencyCode} onChange={event=>void changeRegency(event.target.value)} disabled={!provinceCode}><option value="">Pilih kabupaten/kota</option>{regencies.map(item=><option key={item.code} value={item.code}>{item.name}</option>)}</select></label>
