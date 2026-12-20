@@ -32,7 +32,7 @@ export default function App() {
   const [villageCode, setVillageCode] = useState("");
   const [regionLoading, setRegionLoading] = useState(false);
   const [remindersEnabled, setRemindersEnabled] = useState(() => localStorage.getItem("jadwal-ibadah-reminders") === "true");
-  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => "Notification" in window ? Notification.permission : "denied");
+    if (!("Notification" in window)) { setError("Browser ini tidak mendukung notifikasi."); return; }
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installMessage, setInstallMessage] = useState("");
 
