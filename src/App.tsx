@@ -308,3 +308,5 @@ export default function App() {
   </div>}
   </main>;
 }
+
+// PWA install and prayer reminder interactions.
