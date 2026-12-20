@@ -25,3 +25,9 @@
 .modal-primary{color:#fff;background:#1b3a2e}.modal-primary:hover{background:#285341}.modal-primary:disabled{opacity:.5;cursor:not-allowed}
 .modal-secondary{border:1px solid #e0e5de;color:#59695e;background:#fff}
 @media(max-width:640px){.location-modal{padding:20px;border-radius:20px}.next-card{padding:17px}}
+
+.reminder-panel{padding:20px;border:1px solid #e5e9e2;border-radius:19px;background:#fff;box-shadow:0 5px 20px #182c2507}
+.reminder-toggle,.install-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 12px;border:1px solid #d9e1d8;border-radius:10px;color:#1b3a2e;background:#f8faf6;font-size:12px;font-weight:650}
+.reminder-toggle:hover,.install-button:hover{border-color:#b9c9b9;background:#eef3ec}
+.install-button{min-height:38px;color:#ddc895;border-color:#ffffff35;background:#ffffff0b}
+.install-button:hover{color:#fff;background:#ffffff18}
