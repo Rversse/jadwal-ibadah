@@ -6,10 +6,32 @@ const REGION_API = "https://wilayah.id/api";
 const NOMINATIM = "https://nominatim.openstreetmap.org";
 
 async function readRegions(path: string): Promise<Region[]> {
-  const response = await fetch(`${REGION_API}/${path}.json`);
-  if (!response.ok) throw new Error("Data wilayah tidak dapat dimuat.");
-  const payload = await response.json() as { data?: Region[] };
-  return payload.data ?? [];
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(`${REGION_API}/${path}.json`, {
+      signal: controller.signal,
+      headers: { Accept: "application/json" },
+    });
+    if (!response.ok) {
+      throw new Error(`Server data wilayah merespons HTTP ${response.status}. Coba lagi beberapa saat.`);
+    }
+    const payload = await response.json() as { data?: Region[] };
+    if (!Array.isArray(payload.data)) {
+      throw new Error("Format data wilayah tidak sesuai. Coba muat ulang.");
+    }
+    return payload.data;
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error("Permintaan data wilayah terlalu lama. Periksa koneksi lalu coba lagi.");
+    }
+    if (error instanceof TypeError) {
+      throw new Error("Tidak bisa menghubungi server data wilayah. Periksa koneksi, DNS, atau pemblokir jaringan.");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
 }
 export const getProvinces = () => readRegions("provinces");
 export const getRegencies = (code: string) => readRegions(`regencies/${code}`);
