@@ -32,7 +32,7 @@ export default function App() {
   const [villageCode, setVillageCode] = useState("");
   const [regionLoading, setRegionLoading] = useState(false);
   const [remindersEnabled, setRemindersEnabled] = useState(() => localStorage.getItem("jadwal-ibadah-reminders") === "true");
-    if (!("Notification" in window)) { setError("Browser ini tidak mendukung notifikasi."); return; }
+  const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => "Notification" in window ? Notification.permission : "denied");
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [installMessage, setInstallMessage] = useState("");
 
@@ -110,7 +110,7 @@ export default function App() {
   const hijri = prayerDay?.hijri;
 
   async function enableReminders() {
-    if (!(\"Notification\" in window)) { setError("Browser ini tidak mendukung notifikasi."); return; }
+    if (!("Notification" in window)) { setError("Browser ini tidak mendukung notifikasi."); return; }
     const permission = await Notification.requestPermission();
     setNotificationPermission(permission);
     const enabled = permission === "granted";
