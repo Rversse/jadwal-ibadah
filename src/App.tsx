@@ -5,13 +5,12 @@ import {
 } from "lucide-react";
 import {
   getProvinces, getRegencies, getDistricts, getVillages, reverseGeocode,
-  geocodeRegion, loadLocation, saveLocation,
-  type Coordinates, type PrayerLocation,
+  loadLocation, saveLocation,
+  type Coordinates, type PrayerLocation, type Region,
 } from "./services/locationService";
 import { addMinutes, fetchPrayerTimes, formatCountdown, minutesUntil, type PrayerDay } from "./services/prayerApi";
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
-type Region = { code: string; name: string };
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 
 export default function App() {
@@ -204,13 +203,23 @@ export default function App() {
       return;
     }
     const label = [village?.name, district.name, regency.name, province.name].filter(Boolean).join(", ");
+    const selectedRegion = village?.latitude != null && village.longitude != null
+      ? village
+      : district;
+    if (selectedRegion.latitude == null || selectedRegion.longitude == null) {
+      setError("Koordinat wilayah belum tersedia. Coba pilih desa lain atau gunakan kecamatan.");
+      return;
+    }
     setLocationBusy(true); setError("");
     try {
-      const point = await geocodeRegion(label);
+      const point: Coordinates = {
+        latitude: selectedRegion.latitude,
+        longitude: selectedRegion.longitude,
+      };
       const next: PrayerLocation = { ...point, label, source: "manual" };
       saveLocation(next); setLocation(next); setLocationModal(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Gagal menentukan koordinat wilayah.");
+    } catch {
+      setError("Gagal menyimpan lokasi pilihan.");
     } finally { setLocationBusy(false); }
   }
 
