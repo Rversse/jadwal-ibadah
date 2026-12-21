@@ -33,7 +33,7 @@ const HOLIDAY_LABELS_ID: Record<string, string> = {
 };
 function localizeHoliday(name: string): string {
   const normalized = name.trim().toLowerCase();
-  return HOLIDAY_LABELS_ID[normalized] ?? (normalized.includes("ashura") ? "Hari Asyura" : normalized.includes("mawlid") ? "Maulid Nabi Muhammad" : normalized.includes("eid") && normalized.includes("fitr") ? "Idulfitri" : normalized.includes("eid") && normalized.includes("adha") ? "Iduladha" : "Hari besar Islam");
+  return HOLIDAY_LABELS_ID[normalized] ?? (normalized.includes("ashura") ? "Hari Asyura" : normalized.includes("mawlid") ? "Maulid Nabi Muhammad" : normalized.includes("eid") && normalized.includes("fitr") ? "Idulfitri" : normalized.includes("eid") && normalized.includes("adha") ? "Iduladha" : /hari|tahun|kemerdekaan|buruh|natal|waisak|nyepi|imlek|pancasila|isra|mikraj|idul|maulid|asyura|ramadan|fitri|adha|kebangkitan|kenaikan|kelahiran|cuti bersama|yesus/i.test(name) ? name : "Hari besar Islam");
 }
 function qiblaBearing(coords: Coordinates): number {
   const toRadians = (value: number) => value * Math.PI / 180;
