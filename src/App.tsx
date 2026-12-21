@@ -15,6 +15,22 @@ type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoic
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };
 type TasbihData = { count: number; today: number; total: number; date: string; zikr: string; target: number };
+type JournalDay = { prayers: Record<string, boolean>; charityAmount: number; charityNote: string };
+type JournalData = { days: Record<string, JournalDay> };
+const JOURNAL_KEY = "jadwal-ibadah-family-journal";
+const JOURNAL_PRAYERS = ["Subuh", "Zuhur", "Asar", "Magrib", "Isya"];
+function loadJournal(): JournalData {
+  try { const raw = localStorage.getItem(JOURNAL_KEY); return raw ? JSON.parse(raw) as JournalData : { days: {} }; }
+  catch { return { days: {} }; }
+}
+function journalDateKey(date: Date): string {
+  const y = date.getFullYear(), m = String(date.getMonth()+1).padStart(2,"0"), d = String(date.getDate()).padStart(2,"0");
+  return `${y}-${m}-${d}`;
+}
+function emptyJournalDay(): JournalDay {
+  return { prayers: {}, charityAmount: 0, charityNote: "" };
+}
+
 type RamadanDayRecord = { fasting: boolean; quranPages: number };
 type RamadanProgress = { days: Record<string, RamadanDayRecord>; totalPages: number; pageTarget: number; sahurReminder: boolean; iftarReminder: boolean };
 const RAMADAN_KEY = "jadwal-ibadah-ramadan-progress";
@@ -140,6 +156,11 @@ export default function App() {
   const [duaFavorites, setDuaFavorites] = useState<string[]>(() => loadDuaFavorites());
   const [showDuaFavorites, setShowDuaFavorites] = useState(false);
   const [copiedDua, setCopiedDua] = useState("");
+  const [journal, setJournal] = useState<JournalData>(() => loadJournal());
+  const [charityInput, setCharityInput] = useState("");
+  const [charityNoteInput, setCharityNoteInput] = useState("");
+  const [journalMessage, setJournalMessage] = useState("");
+
   const [ramadanProgress, setRamadanProgress] = useState<RamadanProgress>(() => loadRamadanProgress());
   const [quranPagesInput, setQuranPagesInput] = useState("1");
   const [ramadanNotice, setRamadanNotice] = useState("");
@@ -192,6 +213,10 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(RAMADAN_KEY, JSON.stringify(ramadanProgress));
   }, [ramadanProgress]);
+
+  useEffect(() => {
+    localStorage.setItem(JOURNAL_KEY, JSON.stringify(journal));
+  }, [journal]);
 
   useEffect(() => {
     localStorage.setItem(DUA_FAVORITES_KEY, JSON.stringify(duaFavorites));
@@ -273,6 +298,15 @@ export default function App() {
     ? Math.max(0, Math.ceil((new Date(nextRamadan.date.getFullYear(), nextRamadan.date.getMonth(), nextRamadan.date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000))
     : null;
   const monthLabel = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(calendarMonth);
+  const journalTodayKey = journalDateKey(now);
+  const journalToday = journal.days[journalTodayKey] ?? emptyJournalDay();
+  const journalWeekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()-6);
+  const journalWeekKeys = Array.from({length:7},(_,i)=>journalDateKey(new Date(journalWeekStart.getFullYear(),journalWeekStart.getMonth(),journalWeekStart.getDate()+i)));
+  const journalMonthPrefix = journalTodayKey.slice(0,7);
+  const journalWeekPrayerCount = journalWeekKeys.reduce((sum,key)=>sum+JOURNAL_PRAYERS.filter(name=>journal.days[key]?.prayers[name]).length,0);
+  const journalMonthPrayerCount = Object.entries(journal.days).filter(([key])=>key.startsWith(journalMonthPrefix)).reduce((sum,[,day])=>sum+JOURNAL_PRAYERS.filter(name=>day.prayers[name]).length,0);
+  const journalMonthCharity = Object.entries(journal.days).filter(([key])=>key.startsWith(journalMonthPrefix)).reduce((sum,[,day])=>sum+(day.charityAmount||0),0);
+
   const ramadanDateKey = now.toLocaleDateString("en-CA");
   const todayRamadanRecord = ramadanProgress.days[ramadanDateKey] ?? { fasting: false, quranPages: 0 };
   const ramadanDaysCompleted = Object.values(ramadanProgress.days).filter(day => day.fasting).length;
@@ -313,6 +347,24 @@ export default function App() {
     }));
     setQuranPagesInput("1");
     setRamadanNotice(`${pages} halaman ditambahkan ke progres tilawah.`);
+  }
+
+  function updateJournalToday(patch: Partial<JournalDay>) {
+    setJournal(value => ({
+      ...value,
+      days: { ...value.days, [journalTodayKey]: { ...(value.days[journalTodayKey] ?? emptyJournalDay()), ...patch } },
+    }));
+  }
+  function toggleJournalPrayer(name: string, checked: boolean) {
+    updateJournalToday({ prayers: { ...journalToday.prayers, [name]: checked } });
+  }
+  function saveCharityEntry() {
+    const amount = Number(charityInput || 0);
+    if (!Number.isFinite(amount) || amount < 0 || amount > 999999999) { setJournalMessage("Nominal sedekah tidak valid."); return; }
+    updateJournalToday({ charityAmount: (journalToday.charityAmount || 0) + amount, charityNote: charityNoteInput.trim() });
+    setCharityInput("");
+    setCharityNoteInput("");
+    setJournalMessage(amount > 0 ? "Catatan sedekah tersimpan." : "Catatan diperbarui.");
   }
 
   function incrementTasbih() {
@@ -533,6 +585,39 @@ export default function App() {
       <div className="flex items-start gap-3"><span className="feature-icon"><BellRing size={19}/></span><div className="min-w-0 flex-1"><p className="font-semibold text-[#1b3028]">Pengingat waktu salat</p><p className="mt-1 text-sm text-[#77847b]">{remindersEnabled && notificationPermission === "granted" ? "Pengingat aktif saat aplikasi terbuka." : "Aktifkan notifikasi agar browser mengingatkan saat masuk waktu salat. Aplikasi harus tetap terbuka."}</p><button className="reminder-toggle mt-3" onClick={()=>void enableReminders()}>{remindersEnabled && notificationPermission === "granted" ? "Perbarui izin notifikasi" : "Aktifkan pengingat"}</button></div></div>
     </section>
 
+
+
+    <section className="mt-5">
+      <article className="journal-panel">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="eyebrow-dark">JURNAL KELUARGA</p><h2 className="mt-1 text-xl font-semibold text-[#1b3028]">Catatan ibadah harian</h2><p className="mt-1 text-sm text-[#77847b]">Pantau salat dan catat sedekah keluarga secara pribadi.</p></div>
+          <span className="journal-local"><Check size={13}/> Tersimpan di perangkat</span>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="journal-stat"><p className="text-xs text-[#849087]">Salat tercatat · 7 hari</p><p className="mt-2 font-mono text-3xl font-semibold text-[#1b3028]">{journalWeekPrayerCount}<span className="ml-1 text-sm font-normal text-[#849087]">/ 35</span></p></div>
+          <div className="journal-stat"><p className="text-xs text-[#849087]">Salat tercatat · bulan ini</p><p className="mt-2 font-mono text-3xl font-semibold text-[#1b3028]">{journalMonthPrayerCount}</p></div>
+          <div className="journal-stat"><p className="text-xs text-[#849087]">Sedekah · bulan ini</p><p className="mt-2 font-mono text-2xl font-semibold text-[#1b3028]">{journalMonthCharity.toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0})}</p></div>
+        </div>
+        <div className="mt-5 rounded-xl border border-[#e8ece5] bg-[#fafbf8] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-[#1b3028]">Checklist salat hari ini</h3><span className="text-xs text-[#849087]">{date}</span></div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-5">
+            {JOURNAL_PRAYERS.map(name=><label key={name} className={`journal-prayer ${journalToday.prayers[name] ? "checked" : ""}`}><input type="checkbox" className="accent-[#1b3a2e]" checked={Boolean(journalToday.prayers[name])} onChange={event=>toggleJournalPrayer(name,event.target.checked)}/><span>{name}</span></label>)}
+          </div>
+          <p className="mt-3 text-[10px] leading-5 text-[#929c94]">Checklist ini hanya catatan pribadi, bukan penilaian atau pengingat bahwa ibadah seseorang sah atau tidak.</p>
+        </div>
+        <div className="mt-4 rounded-xl border border-[#e8ece5] p-4">
+          <h3 className="text-sm font-semibold text-[#1b3028]">Catatan sedekah</h3>
+          <p className="mt-1 text-xs text-[#849087]">Total tercatat hari ini: {journalToday.charityAmount.toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0})}</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
+            <input className="journal-input" type="number" min="0" max="999999999" value={charityInput} onChange={event=>setCharityInput(event.target.value)} placeholder="Nominal (Rp)" aria-label="Nominal sedekah"/>
+            <input className="journal-input" value={charityNoteInput} onChange={event=>setCharityNoteInput(event.target.value)} placeholder="Catatan (opsional)" aria-label="Catatan sedekah"/>
+            <button className="journal-save" onClick={saveCharityEntry}><Plus size={15}/> Simpan</button>
+          </div>
+          {journalToday.charityNote && <p className="mt-2 text-xs text-[#77847b]">Catatan terakhir: {journalToday.charityNote}</p>}
+        </div>
+        {journalMessage && <p className="mt-3 text-xs text-[#806d40]" role="status">{journalMessage}</p>}
+      </article>
+    </section>
 
     <section className="mt-5">
       <article className="ramadan-progress-panel">
