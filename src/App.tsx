@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Bell, BellRing, CalendarDays, Clock3, Compass, MapPin, MoonStar, Settings2, Sun,
-  X, LoaderCircle, LocateFixed, Download, ChevronLeft, ChevronRight, Plus, RotateCcw, Check,
+  X, LoaderCircle, LocateFixed, Download, ChevronLeft, ChevronRight, Plus, RotateCcw, Check, Search, Heart, Copy, BookOpen,
 } from "lucide-react";
 import {
   getProvinces, getRegencies, getDistricts, getVillages, reverseGeocode,
@@ -15,6 +15,23 @@ type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoic
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };
 type TasbihData = { count: number; today: number; total: number; date: string; zikr: string; target: number };
+type DuaCategory = "Semua" | "Setelah salat" | "Pagi & petang" | "Harian";
+type DuaItem = { id: string; title: string; category: Exclude<DuaCategory, "Semua">; arabic: string; latin: string; meaning: string; source: string; note?: string };
+const DUA_ITEMS: DuaItem[] = [
+  { id: "after-prayer", title: "Istigfar dan doa setelah salat", category: "Setelah salat", arabic: "أَسْتَغْفِرُ اللَّهَ (ثَلَاثًا) اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ", latin: "Astaghfirullah (3 kali). Allahumma antas-salaam wa minkas-salaam, tabaarakta yaa dzal-jalaali wal-ikraam.", meaning: "Aku memohon ampun kepada Allah (3 kali). Ya Allah, Engkaulah sumber keselamatan dan dari-Mu keselamatan. Mahaberkah Engkau, wahai Pemilik keagungan dan kemuliaan.", source: "Sahih Muslim 591", note: "Istigfar dibaca tiga kali, kemudian dilanjutkan doa." },
+  { id: "sleep", title: "Doa sebelum tidur", category: "Harian", arabic: "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا", latin: "Bismika Allahumma amuutu wa ahyaa.", meaning: "Dengan nama-Mu, ya Allah, aku mati dan aku hidup.", source: "Sahih al-Bukhari 6324" },
+  { id: "wake", title: "Doa bangun tidur", category: "Harian", arabic: "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ", latin: "Alhamdu lillaahil-ladzii ahyaanaa ba'da maa amaatanaa wa ilaihin-nusyuur.", meaning: "Segala puji bagi Allah yang menghidupkan kami setelah mematikan kami, dan kepada-Nya kami dibangkitkan.", source: "Sahih al-Bukhari 6324" },
+  { id: "rabbana", title: "Doa kebaikan dunia dan akhirat", category: "Harian", arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", latin: "Rabbanaa aatinaa fid-dunyaa hasanatan wa fil-aakhirati hasanatan wa qinaa 'adzaaban-naar.", meaning: "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat, serta lindungilah kami dari azab neraka.", source: "Al-Qur'an, Al-Baqarah 2:201" },
+  { id: "knowledge", title: "Doa memohon tambahan ilmu", category: "Harian", arabic: "رَبِّ زِدْنِي عِلْمًا", latin: "Rabbi zidnii 'ilmaa.", meaning: "Ya Tuhanku, tambahkanlah ilmu kepadaku.", source: "Al-Qur'an, Taha 20:114" },
+  { id: "yunus", title: "Doa Nabi Yunus", category: "Harian", arabic: "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ", latin: "Laa ilaaha illaa anta subhaanaka innii kuntu minazh-zhaalimiin.", meaning: "Tidak ada Tuhan selain Engkau. Mahasuci Engkau. Sungguh, aku termasuk orang-orang yang zalim.", source: "Al-Qur'an, Al-Anbiya 21:87" },
+];
+const DUA_CATEGORIES: DuaCategory[] = ["Semua", "Setelah salat", "Pagi & petang", "Harian"];
+const DUA_FAVORITES_KEY = "jadwal-ibadah-doa-favorites";
+function loadDuaFavorites(): string[] {
+  try { const saved = localStorage.getItem(DUA_FAVORITES_KEY); return saved ? JSON.parse(saved) as string[] : []; }
+  catch { return []; }
+}
+
 const TASBIH_KEY = "jadwal-ibadah-tasbih";
 const ZIKR_OPTIONS = [
   { value: "Subhanallah", meaning: "Mahasuci Allah" },
@@ -103,6 +120,12 @@ export default function App() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tasbih, setTasbih] = useState<TasbihData>(() => loadTasbih());
   const [tasbihNotice, setTasbihNotice] = useState("");
+  const [duaCategory, setDuaCategory] = useState<DuaCategory>("Semua");
+  const [duaSearch, setDuaSearch] = useState("");
+  const [duaFavorites, setDuaFavorites] = useState<string[]>(() => loadDuaFavorites());
+  const [showDuaFavorites, setShowDuaFavorites] = useState(false);
+  const [copiedDua, setCopiedDua] = useState("");
+
   const [settings, setSettings] = useState<PrayerSettings>(() => {
     try { const saved = localStorage.getItem("jadwal-ibadah-settings"); return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS; } catch { return DEFAULT_SETTINGS; }
   });
@@ -146,6 +169,10 @@ export default function App() {
       .catch(() => { if (active) setNextRamadan(null); });
     return () => { active = false; };
   }, [location?.latitude, location?.longitude, calendarMonth.getFullYear(), calendarMonth.getMonth()]);
+
+  useEffect(() => {
+    localStorage.setItem(DUA_FAVORITES_KEY, JSON.stringify(duaFavorites));
+  }, [duaFavorites]);
 
   useEffect(() => {
     localStorage.setItem(TASBIH_KEY, JSON.stringify(tasbih));
@@ -221,6 +248,24 @@ export default function App() {
     ? Math.max(0, Math.ceil((new Date(nextRamadan.date.getFullYear(), nextRamadan.date.getMonth(), nextRamadan.date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000))
     : null;
   const monthLabel = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(calendarMonth);
+
+  const visibleDuas = DUA_ITEMS.filter(item => {
+    const matchesCategory = duaCategory === "Semua" || item.category === duaCategory;
+    const matchesSearch = `${item.title} ${item.latin} ${item.meaning}`.toLowerCase().includes(duaSearch.toLowerCase().trim());
+    const matchesFavorite = !showDuaFavorites || duaFavorites.includes(item.id);
+    return matchesCategory && matchesSearch && matchesFavorite;
+  });
+
+  async function copyDua(item: DuaItem) {
+    const text = `${item.title}\n\n${item.arabic}\n\n${item.latin}\n\n${item.meaning}\n\nSumber: ${item.source}`;
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedDua(item.id);
+      window.setTimeout(() => setCopiedDua(current => current === item.id ? "" : current), 1800);
+    } catch {
+      setError("Browser tidak mengizinkan penyalinan otomatis. Salin teks doa secara manual.");
+    }
+  }
 
   function incrementTasbih() {
     const today = new Date().toLocaleDateString("en-CA");
@@ -517,6 +562,37 @@ export default function App() {
             <div className="col-span-2 rounded-xl border border-[#e8ece5] bg-white p-4"><p className="text-sm font-semibold text-[#1b3028]">Catatan penggunaan</p><ul className="mt-2 space-y-2 text-xs leading-5 text-[#77847b]"><li>• Hitungan otomatis tersimpan di browser ini.</li><li>• Saat target tercapai, hitungan sesi kembali ke nol dan total tetap bertambah.</li><li>• Getaran bergantung pada dukungan perangkat.</li></ul></div>
           </div>
         </div>
+      </article>
+    </section>
+
+
+    <section className="mt-5">
+      <article className="dua-panel">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="eyebrow-dark">PANDUAN IBADAH</p><h2 className="mt-1 text-xl font-semibold text-[#1b3028]">Doa & dzikir harian</h2><p className="mt-1 text-sm text-[#77847b]">Kumpulan bacaan Arab, latin, arti, dan sumber rujukan.</p></div>
+          <span className="dua-offline"><BookOpen size={14}/> Bisa dibuka offline</span>
+        </div>
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <label className="dua-search"><Search size={16}/><input value={duaSearch} onChange={event=>setDuaSearch(event.target.value)} placeholder="Cari doa atau kata kunci…" aria-label="Cari doa"/></label>
+          <button className={`dua-filter-button ${showDuaFavorites ? "active" : ""}`} onClick={()=>setShowDuaFavorites(value=>!value)}><Heart size={15} fill={showDuaFavorites ? "currentColor" : "none"}/> Favorit ({duaFavorites.length})</button>
+        </div>
+        <div className="mt-4 flex flex-wrap gap-2">
+          {DUA_CATEGORIES.map(category=><button key={category} className={`dua-category ${duaCategory===category ? "active" : ""}`} onClick={()=>setDuaCategory(category)}>{category}</button>)}
+        </div>
+        <div className="mt-4 grid gap-3">
+          {visibleDuas.map(item=><article className="dua-item" key={item.id}>
+            <div className="flex items-start justify-between gap-3">
+              <div><span className="dua-tag">{item.category}</span><h3 className="mt-2 text-base font-semibold text-[#1b3028]">{item.title}</h3></div>
+              <button className={`dua-favorite ${duaFavorites.includes(item.id) ? "active" : ""}`} onClick={()=>setDuaFavorites(value=>value.includes(item.id) ? value.filter(id=>id!==item.id) : [...value,item.id])} aria-label={duaFavorites.includes(item.id) ? "Hapus dari favorit" : "Tambah ke favorit"}><Heart size={17} fill={duaFavorites.includes(item.id) ? "currentColor" : "none"}/></button>
+            </div>
+            <p className="dua-arabic mt-4" lang="ar" dir="rtl">{item.arabic}</p>
+            <div className="mt-4"><p className="text-[10px] font-bold tracking-[.15em] text-[#9a865a]">LATIN</p><p className="mt-1 text-sm leading-7 text-[#34483c]">{item.latin}</p></div>
+            <div className="mt-3"><p className="text-[10px] font-bold tracking-[.15em] text-[#9a865a]">ARTI</p><p className="mt-1 text-sm leading-6 text-[#77847b]">{item.meaning}</p></div>
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#edf0eb] pt-3"><span className="text-xs text-[#849087]">Sumber: {item.source}</span><button className="dua-copy" onClick={()=>void copyDua(item)}><Copy size={14}/>{copiedDua===item.id ? "Tersalin" : "Salin doa"}</button></div>
+          </article>)}
+          {visibleDuas.length===0 && <div className="rounded-xl border border-dashed border-[#dfe5dc] px-4 py-8 text-center text-sm text-[#849087]">Doa tidak ditemukan. Coba kata kunci atau kategori lain.</div>}
+        </div>
+        <p className="mt-4 text-[11px] leading-5 text-[#929c94]">Konten awal disusun dari ayat Al-Qur'an dan hadis yang dicantumkan pada tiap bacaan. Ejaan latin dapat memiliki variasi transliterasi.</p>
       </article>
     </section>
 
