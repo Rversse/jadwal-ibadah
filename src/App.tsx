@@ -11,6 +11,7 @@ import {
 import { addMinutes, fetchPrayerTimes, formatCountdown, minutesUntil, type PrayerDay } from "./services/prayerApi";
 import { fetchHijriMonth, findNextRamadan, type HijriCalendarDay } from "./services/hijriCalendar";
 
+type AppTab = "beranda" | "ibadah" | "kalender" | "panduan";
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };
@@ -123,6 +124,7 @@ const DEFAULT_SETTINGS: PrayerSettings = { offsets: { Fajr: 0, Dhuhr: 0, Asr: 0,
 
 export default function App() {
   const [now, setNow] = useState(() => new Date());
+  const [activeTab, setActiveTab] = useState<AppTab>("beranda");
   const [location, setLocation] = useState<PrayerLocation | null>(() => loadLocation());
   const [prayerDay, setPrayerDay] = useState<PrayerDay | null>(null);
   const [loadingPrayer, setLoadingPrayer] = useState(false);
@@ -502,7 +504,7 @@ export default function App() {
     } finally { setLocationBusy(false); }
   }
 
-  return <main className="min-h-screen px-4 py-6 sm:px-8"><div className="mx-auto max-w-6xl">
+  return <main className="min-h-screen px-4 py-6 pb-28 sm:px-8 sm:pb-8"><div className="mx-auto max-w-6xl">
     <header className="flex items-center justify-between gap-4">
       <a className="flex items-center gap-3" href="./" aria-label="Beranda">
         <div className="brand-mark"><MoonStar size={21}/></div>
@@ -511,11 +513,29 @@ export default function App() {
       <div className="flex items-center gap-2">{installPrompt && <button className="install-button" onClick={()=>void installApp()}><Download size={15}/> Pasang</button>}<button className="icon-button" aria-label="Pengaturan" onClick={()=>setSettingsOpen(true)}><Settings2 size={19}/></button></div>
     </header>
 
-    <section className="hero-panel mt-8 overflow-hidden rounded-[2rem] p-6 sm:p-10">
+    <nav className="app-nav" aria-label="Menu utama" role="tablist">
+      {([
+        { id: "beranda", label: "Jadwal", Icon: Clock3 },
+        { id: "ibadah", label: "Ibadah", Icon: Heart },
+        { id: "kalender", label: "Kalender", Icon: CalendarDays },
+        { id: "panduan", label: "Doa", Icon: BookOpen },
+      ] as const).map(({ id, label, Icon }) => (
+        <button key={id} type="button" role="tab" aria-selected={activeTab === id} className={`app-nav-item ${activeTab === id ? "active" : ""}`} onClick={() => setActiveTab(id)}>
+          <Icon size={18} strokeWidth={activeTab === id ? 2.3 : 1.9}/>
+          <span>{label}</span>
+        </button>
+      ))}
+    </nav>
+
+    {installMessage && <p className="mt-3 text-center text-xs text-[#68776e]">{installMessage}</p>}
+    {error && <div className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><span>{error}</span><button onClick={()=>setError("")} aria-label="Tutup pesan"><X size={16}/></button></div>}
+
+    {activeTab === "beranda" && <>
+    <section className="hero-panel mt-5 overflow-hidden rounded-[2rem] p-5 sm:mt-8 sm:p-8 lg:p-10">
       <div className="relative z-10 grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
         <div>
           <p className="eyebrow"><CalendarDays size={14}/> {date}</p>
-          <h1 className="mt-5 max-w-xl text-4xl font-semibold leading-tight text-white sm:text-5xl">Waktu terbaik untuk <span className="text-[#d6bd83]">berhenti</span> sejenak.</h1>
+          <h1 className="mt-4 max-w-xl text-3xl font-semibold leading-tight text-white sm:mt-5 sm:text-5xl">Waktu terbaik untuk <span className="text-[#d6bd83]">berhenti</span> sejenak.</h1>
           <p className="mt-4 max-w-lg text-sm leading-7 text-white/65">Temukan waktu ibadah hari ini dan jaga rutinitas baik bersama keluarga.</p>
           <div className="mt-7 flex flex-wrap gap-3">
             <button className="primary-button" onClick={detectLocation} disabled={locationBusy}>
@@ -527,15 +547,12 @@ export default function App() {
         </div>
         <div className="clock-card">
           <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-white/50"><Clock3 size={14}/> Waktu sekarang</div>
-          <p className="mt-3 font-mono text-5xl font-medium tracking-tight text-white sm:text-6xl">{clock}</p>
+          <p className="mt-3 font-mono text-4xl font-medium tracking-tight text-white sm:text-6xl">{clock}</p>
           <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-sm"><span className="text-white/55">{Intl.DateTimeFormat().resolvedOptions().timeZone}</span><span className="text-[#d6bd83]">Waktu lokal</span></div>
         </div>
       </div>
       <div className="hero-orb hero-orb-one"/><div className="hero-orb hero-orb-two"/>
     </section>
-
-    {installMessage && <p className="mt-3 text-xs text-[#68776e]">{installMessage}</p>}
-    {error && <div className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><span>{error}</span><button onClick={()=>setError("")} aria-label="Tutup pesan"><X size={16}/></button></div>}
 
     <section className="mt-8">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
@@ -544,7 +561,7 @@ export default function App() {
         </div>
         {loadingPrayer && <span className="flex items-center gap-2 text-xs text-[#849087]"><LoaderCircle size={14} className="animate-spin"/> Memuat jadwal</span>}
       </div>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
         {prayers.map(({name,time,icon:Icon})=><article key={name} className={`prayer-card ${nextPrayer?.name === name ? "prayer-card-active" : ""}`}>
           <div className="flex items-center justify-between"><span className="prayer-icon"><Icon size={18}/></span><span className="text-[10px] font-semibold uppercase tracking-wider text-[#9aa69e]">{nextPrayer?.name === name ? "Berikutnya" : "Jadwal"}</span></div>
           <p className="mt-5 text-sm font-medium text-[#68776e]">{name}</p><p className="mt-1 font-mono text-3xl font-semibold text-[#1b3028]">{time}</p>
@@ -587,10 +604,13 @@ export default function App() {
 
 
 
+    </>}
+
+    {activeTab === "ibadah" && <>
     <section className="mt-5">
       <article className="journal-panel">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><p className="eyebrow-dark">JURNAL KELUARGA</p><h2 className="mt-1 text-xl font-semibold text-[#1b3028]">Catatan ibadah harian</h2><p className="mt-1 text-sm text-[#77847b]">Pantau salat dan catat sedekah keluarga secara pribadi.</p></div>
+          <div><p className="eyebrow-dark">JURNAL IBADAH</p><h2 className="mt-1 text-xl font-semibold text-[#1b3028]">Catatan ibadah harian</h2><p className="mt-1 text-sm text-[#77847b]">Pantau salat dan catat sedekah secara pribadi.</p></div>
           <span className="journal-local"><Check size={13}/> Tersimpan di perangkat</span>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
@@ -657,6 +677,9 @@ export default function App() {
       </article>
     </section>
 
+    </>}
+
+    {activeTab === "kalender" && <>
     <section className="mt-5 grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
       <article className="feature-card calendar-card">
         <div className="flex items-center justify-between gap-3">
@@ -695,6 +718,9 @@ export default function App() {
       </article>
     </section>
 
+    </>}
+
+    {activeTab === "beranda" && <>
     <section className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr]">
       <article className="feature-card qibla-card">
         <span className="feature-icon"><Compass size={19}/></span>
@@ -707,6 +733,9 @@ export default function App() {
       </article>
     </section>
 
+    </>}
+
+    {activeTab === "ibadah" && <>
     <section className="mt-5">
       <article className="tasbih-panel">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -738,6 +767,9 @@ export default function App() {
     </section>
 
 
+    </>}
+
+    {activeTab === "panduan" && <>
     <section className="mt-5">
       <article className="dua-panel">
         <div className="flex flex-wrap items-start justify-between gap-3">
@@ -768,7 +800,9 @@ export default function App() {
       </article>
     </section>
 
-    <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#e6e9e4] py-6 text-xs text-[#929c94] sm:flex-row">
+    </>}
+
+    <footer className="mt-8 flex flex-col justify-between gap-2 border-t border-[#e6e9e4] py-6 text-xs text-[#929c94] sm:flex-row">
       <span>Jadwal Ibadah · Untuk penggunaan pribadi dan keluarga</span>
       <span>Perhitungan AlAdhan · Kemenag Indonesia (Metode 20)</span>
     </footer>
