@@ -15,10 +15,10 @@ export default defineConfig({
         name: "Jadwal Ibadah Keluarga",
         short_name: "Jadwal Ibadah",
         description: "Jadwal salat dan pengingat ibadah harian.",
-        theme_color: "#10251f",
-        background_color: "#f5f6f2",
+        theme_color: "#17382d",
+        background_color: "#f3f6f0",
         display: "standalone",
-        orientation: "portrait",
+        orientation: "any",
         start_url: "/jadwal-ibadah/",
         scope: "/jadwal-ibadah/",
         icons: [
