@@ -14,6 +14,40 @@ import { fetchHijriMonth, findNextRamadan, type HijriCalendarDay } from "./servi
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };
+const HIJRI_MONTHS_ID = ["Muharam","Safar","Rabiulawal","Rabiulakhir","Jumadilawal","Jumadilakhir","Rajab","Syakban","Ramadan","Syawal","Zulkaidah","Zulhijah"];
+const HOLIDAY_LABELS_ID: Record<string, string> = {
+  "beginning of the three holy months": "Awal bulan-bulan mulia",
+  "lailat al-raghaib": "Malam Raghaib",
+  "lailat al-miraj": "Isra Mikraj",
+  "lailat al-baraat": "Nisfu Syakban",
+  "ramadan": "Awal Ramadan",
+  "laylat al-qadr": "Lailatulqadar",
+  "eid al-fitr": "Idulfitri",
+  "eid al-adha": "Iduladha",
+  "islamic new year": "Tahun Baru Islam",
+  "day of ashura": "Hari Asyura",
+  "mawlid al-nabi": "Maulid Nabi Muhammad",
+  "mawlid an-nabi": "Maulid Nabi Muhammad",
+  "hajj": "Musim Haji",
+  "day of arafah": "Hari Arafah",
+};
+function localizeHoliday(name: string): string {
+  const normalized = name.trim().toLowerCase();
+  return HOLIDAY_LABELS_ID[normalized] ?? (normalized.includes("ashura") ? "Hari Asyura" : normalized.includes("mawlid") ? "Maulid Nabi Muhammad" : normalized.includes("eid") && normalized.includes("fitr") ? "Idulfitri" : normalized.includes("eid") && normalized.includes("adha") ? "Iduladha" : "Hari besar Islam");
+}
+function qiblaBearing(coords: Coordinates): number {
+  const toRadians = (value: number) => value * Math.PI / 180;
+  const lat1 = toRadians(coords.latitude);
+  const lat2 = toRadians(21.4225);
+  const deltaLon = toRadians(39.8262 - coords.longitude);
+  const y = Math.sin(deltaLon) * Math.cos(lat2);
+  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(deltaLon);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+function compassLabel(degrees: number): string {
+  return ["Utara","Timur Laut","Timur","Tenggara","Selatan","Barat Daya","Barat","Barat Laut"][Math.round(degrees / 45) % 8];
+}
+
 const DEFAULT_SETTINGS: PrayerSettings = { offsets: { Fajr: 0, Dhuhr: 0, Asr: 0, Maghrib: 0, Isha: 0 }, reminderMinutes: 10 };
 
 export default function App() {
@@ -306,7 +340,7 @@ export default function App() {
     <section className="mt-8">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div><p className="eyebrow-dark">JADWAL HARIAN</p><h2 className="mt-1 text-xl font-semibold text-[#182c25]">Waktu salat</h2>
-          {hijri && <p className="mt-1 text-xs text-[#849087]">{hijri.day} {hijri.month.en} {hijri.year} H · Metode Kemenag Indonesia</p>}
+          {hijri && <p className="mt-1 text-xs text-[#849087]">{hijri.day} {HIJRI_MONTHS_ID[(hijri.month.number ?? 1) - 1]} {hijri.year} H · Metode Kemenag Indonesia</p>}
         </div>
         {loadingPrayer && <span className="flex items-center gap-2 text-xs text-[#849087]"><LoaderCircle size={14} className="animate-spin"/> Memuat jadwal</span>}
       </div>
@@ -317,44 +351,6 @@ export default function App() {
         </article>)}
       </div>
       {!location && <p className="mt-3 text-xs text-[#849087]">Aktifkan GPS atau pilih lokasi untuk menampilkan jadwal salat.</p>}
-    </section>
-
-    <section className="mt-5 grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
-      <article className="feature-card calendar-card">
-        <div className="flex items-center justify-between gap-3">
-          <div><p className="eyebrow-dark">KALENDER HIJRIAH</p><h2 className="mt-1 text-lg font-semibold text-[#1b3028]">{monthLabel}</h2></div>
-          <div className="flex items-center gap-1">
-            <button className="modal-secondary !px-2 !py-2" aria-label="Bulan sebelumnya" onClick={()=>setCalendarMonth(value=>new Date(value.getFullYear(),value.getMonth()-1,1))}><ChevronLeft size={17}/></button>
-            <button className="modal-secondary !px-2 !py-2" aria-label="Bulan berikutnya" onClick={()=>setCalendarMonth(value=>new Date(value.getFullYear(),value.getMonth()+1,1))}><ChevronRight size={17}/></button>
-          </div>
-        </div>
-        <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#929c94]">
-          {["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(day=><span key={day} className="py-2">{day}</span>)}
-        </div>
-        {calendarLoading && <p className="py-6 text-center text-sm text-[#849087]">Memuat kalender…</p>}
-        {calendarError && <p className="py-6 text-center text-sm text-red-600">{calendarError}</p>}
-        {!calendarLoading && !calendarError && <div className="grid grid-cols-7 gap-1">
-          {calendarCells.map((day,index)=>day ? <div key={day.gregorian.date} className={`min-h-[58px] rounded-xl border p-1.5 text-center ${day.hijri.month.number===9 ? "border-[#d6bd83] bg-[#f8f1df]" : "border-[#edf0eb] bg-white"}`}>
-            <p className="text-sm font-semibold text-[#1b3028]">{Number(day.gregorian.day)}</p>
-            <p className={`mt-1 text-[10px] ${day.hijri.month.number===9 ? "font-bold text-[#94783e]" : "text-[#849087]"}`}>{Number(day.hijri.day)} {day.hijri.month.en.slice(0,3)}</p>
-            {day.hijri.holidays?.length ? <span className="block truncate text-[8px] text-[#94783e]" title={day.hijri.holidays.join(", ")}>{day.hijri.holidays[0]}</span> : null}
-          </div> : <div key={`blank-${index}`} className="min-h-[58px]"/>)}
-        </div>}
-        <p className="mt-3 text-[10px] text-[#929c94]">Tanggal Hijriah mengikuti konversi kalender AlAdhan dan dapat berbeda dari penetapan resmi rukyat.</p>
-      </article>
-      <article className="feature-card ramadan-card">
-        <span className="feature-icon"><MoonStar size={19}/></span>
-        <p className="eyebrow-dark mt-3">RAMADAN</p>
-        {ramadanDaysAway !== null ? <>
-          <h2 className="mt-1 text-2xl font-semibold text-[#1b3028]">{ramadanDaysAway === 0 ? "Ramadan tiba" : `${ramadanDaysAway} hari lagi`}</h2>
-          <p className="mt-1 text-sm text-[#77847b]">{new Intl.DateTimeFormat("id-ID", { weekday:"long", day:"numeric", month:"long", year:"numeric" }).format(nextRamadan!.date)} · Perkiraan 1 Ramadan {nextRamadan!.hijriYear} H</p>
-        </> : <p className="mt-2 text-sm text-[#77847b]">Pilih lokasi untuk menghitung awal Ramadan berikutnya.</p>}
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#edf0eb] pt-4">
-          <div><p className="text-xs text-[#849087]">Imsak hari ini</p><p className="mt-1 font-mono text-xl font-semibold text-[#1b3028]">{timings?.Imsak ?? "--:--"}</p></div>
-          <div><p className="text-xs text-[#849087]">Berbuka hari ini</p><p className="mt-1 font-mono text-xl font-semibold text-[#1b3028]">{timings?.Maghrib ?? "--:--"}</p></div>
-        </div>
-        <p className="mt-3 text-[10px] text-[#929c94]">Jadwal imsak dan berbuka mengikuti lokasi serta metode perhitungan yang dipilih.</p>
-      </article>
     </section>
 
     <section className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr]">
@@ -387,6 +383,56 @@ export default function App() {
 
     <section className="reminder-panel mt-5">
       <div className="flex items-start gap-3"><span className="feature-icon"><BellRing size={19}/></span><div className="min-w-0 flex-1"><p className="font-semibold text-[#1b3028]">Pengingat waktu salat</p><p className="mt-1 text-sm text-[#77847b]">{remindersEnabled && notificationPermission === "granted" ? "Pengingat aktif saat aplikasi terbuka." : "Aktifkan notifikasi agar browser mengingatkan saat masuk waktu salat. Aplikasi harus tetap terbuka."}</p><button className="reminder-toggle mt-3" onClick={()=>void enableReminders()}>{remindersEnabled && notificationPermission === "granted" ? "Perbarui izin notifikasi" : "Aktifkan pengingat"}</button></div></div>
+    </section>
+
+    <section className="mt-5 grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
+      <article className="feature-card calendar-card">
+        <div className="flex items-center justify-between gap-3">
+          <div><p className="eyebrow-dark">KALENDER HIJRIAH</p><h2 className="mt-1 text-lg font-semibold text-[#1b3028]">{monthLabel}</h2></div>
+          <div className="flex items-center gap-1">
+            <button className="modal-secondary !px-2 !py-2" aria-label="Bulan sebelumnya" onClick={()=>setCalendarMonth(value=>new Date(value.getFullYear(),value.getMonth()-1,1))}><ChevronLeft size={17}/></button>
+            <button className="modal-secondary !px-2 !py-2" aria-label="Bulan berikutnya" onClick={()=>setCalendarMonth(value=>new Date(value.getFullYear(),value.getMonth()+1,1))}><ChevronRight size={17}/></button>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#929c94]">
+          {["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(day=><span key={day} className="py-2">{day}</span>)}
+        </div>
+        {calendarLoading && <p className="py-6 text-center text-sm text-[#849087]">Memuat kalender…</p>}
+        {calendarError && <p className="py-6 text-center text-sm text-red-600">{calendarError}</p>}
+        {!calendarLoading && !calendarError && <div className="grid grid-cols-7 gap-1">
+          {calendarCells.map((day,index)=>day ? <div key={day.gregorian.date} title={day.hijri.holidays?.map(localizeHoliday).join(", ") || undefined} className={`min-h-[58px] rounded-xl border p-1.5 text-center ${day.hijri.holidays?.length ? "border-red-200 bg-red-50/70" : day.hijri.month.number===9 ? "border-[#d6bd83] bg-[#f8f1df]" : "border-[#edf0eb] bg-white"}`}>
+            <p className={`text-sm font-semibold ${day.hijri.holidays?.length ? "text-red-600" : "text-[#1b3028]"}`}>{Number(day.gregorian.day)}</p>
+            <p className={`mt-1 text-[10px] ${day.hijri.holidays?.length ? "text-red-500" : day.hijri.month.number===9 ? "font-bold text-[#94783e]" : "text-[#849087]"}`}>{Number(day.hijri.day)} {HIJRI_MONTHS_ID[(day.hijri.month.number ?? 1) - 1].slice(0,3)}</p>
+            {day.hijri.holidays?.length ? <span className="block truncate text-[8px] font-semibold text-red-600">{localizeHoliday(day.hijri.holidays[0])}</span> : null}
+          </div> : <div key={`blank-${index}`} className="min-h-[58px]"/>)}
+        </div>}
+        <p className="mt-3 text-[10px] text-[#929c94]">Tanggal Hijriah mengikuti konversi kalender AlAdhan dan dapat berbeda dari penetapan resmi rukyat.</p>
+      </article>
+      <article className="feature-card ramadan-card">
+        <span className="feature-icon"><MoonStar size={19}/></span>
+        <p className="eyebrow-dark mt-3">RAMADAN</p>
+        {ramadanDaysAway !== null ? <>
+          <h2 className="mt-1 text-2xl font-semibold text-[#1b3028]">{ramadanDaysAway === 0 ? "Ramadan tiba" : `${ramadanDaysAway} hari lagi`}</h2>
+          <p className="mt-1 text-sm text-[#77847b]">{new Intl.DateTimeFormat("id-ID", { weekday:"long", day:"numeric", month:"long", year:"numeric" }).format(nextRamadan!.date)} · Perkiraan 1 Ramadan {nextRamadan!.hijriYear} H</p>
+        </> : <p className="mt-2 text-sm text-[#77847b]">Pilih lokasi untuk menghitung awal Ramadan berikutnya.</p>}
+        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#edf0eb] pt-4">
+          <div><p className="text-xs text-[#849087]">Imsak hari ini</p><p className="mt-1 font-mono text-xl font-semibold text-[#1b3028]">{timings?.Imsak ?? "--:--"}</p></div>
+          <div><p className="text-xs text-[#849087]">Berbuka hari ini</p><p className="mt-1 font-mono text-xl font-semibold text-[#1b3028]">{timings?.Maghrib ?? "--:--"}</p></div>
+        </div>
+        <p className="mt-3 text-[10px] text-[#929c94]">Jadwal imsak dan berbuka mengikuti lokasi serta metode perhitungan yang dipilih.</p>
+      </article>
+    </section>
+
+    <section className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr]">
+      <article className="feature-card qibla-card">
+        <span className="feature-icon"><Compass size={19}/></span>
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow-dark">ARAH KIBLAT</p>
+          {location ? <><p className="mt-1 text-xl font-semibold text-[#1b3028]">{qiblaBearing(location).toFixed(1)}° · {compassLabel(qiblaBearing(location))}</p><p className="mt-1 text-xs text-[#77847b]">Arah dari utara sejati berdasarkan lokasi terpilih.</p></> : <p className="mt-1 text-sm text-[#77847b]">Pilih lokasi untuk menghitung arah kiblat.</p>}
+          <p className="mt-2 text-[10px] text-[#929c94]">Gunakan kompas perangkat untuk menyelaraskan arah utara. Panah menunjukkan arah kiblat relatif terhadap utara.</p>
+        </div>
+        <div className="qibla-dial" aria-label={location ? `Arah kiblat ${qiblaBearing(location).toFixed(1)} derajat dari utara` : "Arah kiblat belum tersedia"}><span className="qibla-north">U</span><span className="qibla-needle" style={{ transform: `rotate(${location ? qiblaBearing(location) : 0}deg)` }}><span/></span></div>
+      </article>
     </section>
 
     <footer className="mt-12 flex flex-col justify-between gap-2 border-t border-[#e6e9e4] py-6 text-xs text-[#929c94] sm:flex-row">
