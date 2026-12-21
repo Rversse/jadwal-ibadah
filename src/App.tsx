@@ -11,7 +11,7 @@ import {
 import { addMinutes, fetchPrayerTimes, formatCountdown, minutesUntil, type PrayerDay } from "./services/prayerApi";
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
-type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
+type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };\ntype PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };\nconst DEFAULT_SETTINGS: PrayerSettings = { offsets: { Fajr: 0, Dhuhr: 0, Asr: 0, Maghrib: 0, Isha: 0 }, reminderMinutes: 10 };
 
 export default function App() {
   const [now, setNow] = useState(() => new Date());
@@ -34,7 +34,7 @@ export default function App() {
   const [remindersEnabled, setRemindersEnabled] = useState(() => localStorage.getItem("jadwal-ibadah-reminders") === "true");
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => "Notification" in window ? Notification.permission : "denied");
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installMessage, setInstallMessage] = useState("");
+  const [installMessage, setInstallMessage] = useState("");\n  const [settingsOpen, setSettingsOpen] = useState(false);\n  const [settings, setSettings] = useState<PrayerSettings>(() => {\n    try { const saved = localStorage.getItem("jadwal-ibadah-settings"); return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS; } catch { return DEFAULT_SETTINGS; }\n  });
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -68,7 +68,7 @@ export default function App() {
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
-  const timings = prayerDay?.timings;
+  const timings = useMemo(() => {\n    if (!prayerDay?.timings) return undefined;\n    const adjusted = { ...prayerDay.timings };\n    (["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const).forEach(key => { adjusted[key] = addMinutes(adjusted[key], settings.offsets[key] ?? 0); });\n    return adjusted;\n  }, [prayerDay, settings.offsets]);
 
   useEffect(() => {
     if (!remindersEnabled || notificationPermission !== "granted" || !timings) return;
@@ -78,13 +78,20 @@ export default function App() {
     ];
     const current = now.toTimeString().slice(0, 5);
     if (now.getSeconds() > 20) return;
-    const prayer = upcoming.find(([, time]) => time === current);
-    if (!prayer) return;
-    const key = `jadwal-ibadah-notified-${now.toLocaleDateString("en-CA")}-${prayer[0]}`;
-    if (localStorage.getItem(key)) return;
-    new Notification(`Waktu salat ${prayer[0]}`, { body: `Sudah masuk waktu ${prayer[0]}.`, icon: `${import.meta.env.BASE_URL}pwa-192.svg`, tag: key });
-    localStorage.setItem(key, "true");
-  }, [now, remindersEnabled, notificationPermission, timings]);
+    for (const [name, time] of upcoming) {
+      const events = [
+        { at: addMinutes(time, -settings.reminderMinutes), suffix: "before", title: `${name} ${settings.reminderMinutes} menit lagi`, body: `Persiapan untuk salat ${name}.` },
+        { at: time, suffix: "at", title: `Waktu salat ${name}`, body: `Sudah masuk waktu salat ${name}.` },
+      ];
+      for (const event of events) {
+        if (event.at !== current) continue;
+        const key = `jadwal-ibadah-notified-${now.toLocaleDateString("en-CA")}-${name}-${event.suffix}`;
+        if (localStorage.getItem(key)) continue;
+        new Notification(event.title, { body: event.body, icon: `${import.meta.env.BASE_URL}pwa-192.svg`, tag: key });
+        localStorage.setItem(key, "true");
+      }
+    }
+  }, [now, remindersEnabled, notificationPermission, timings, settings.reminderMinutes]);
 
   const clock = new Intl.DateTimeFormat("id-ID", {
     hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
@@ -229,7 +236,7 @@ export default function App() {
         <div className="brand-mark"><MoonStar size={21}/></div>
         <div><p className="text-sm font-semibold tracking-wide text-white">JADWAL IBADAH</p><p className="text-xs text-white/50">Ruang ibadah keluarga</p></div>
       </a>
-      <div className="flex items-center gap-2">{installPrompt && <button className="install-button" onClick={()=>void installApp()}><Download size={15}/> Pasang</button>}<button className="icon-button" aria-label="Pengaturan pengingat" onClick={()=>void enableReminders()}><Settings2 size={19}/></button></div>
+      <div className="flex items-center gap-2">{installPrompt && <button className="install-button" onClick={()=>void installApp()}><Download size={15}/> Pasang</button>}<button className="icon-button" aria-label="Pengaturan" onClick={()=>setSettingsOpen(true)}><Settings2 size={19}/></button></div>
     </header>
 
     <section className="hero-panel mt-8 overflow-hidden rounded-[2rem] p-6 sm:p-10">
@@ -312,6 +319,19 @@ export default function App() {
     </footer>
   </div>
 
+  {settingsOpen && <div className="modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setSettingsOpen(false);}}>
+    <section className="location-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div className="flex items-start justify-between gap-4"><div><p className="eyebrow-dark">PREFERENSI APLIKASI</p><h2 id="settings-title" className="mt-1 text-xl font-semibold text-[#182c25]">Pengaturan jadwal</h2><p className="mt-1 text-sm text-[#77847b]">Metode perhitungan mengikuti Kemenag Indonesia.</p></div><button className="modal-close" onClick={()=>setSettingsOpen(false)} aria-label="Tutup"><X size={18}/></button></div>
+      <div className="mt-5 rounded-xl border border-[#e6e9e4] bg-[#f8f9f5] p-3"><p className="text-sm font-semibold text-[#1b3028]">Metode perhitungan</p><p className="mt-1 text-sm text-[#77847b]">Kemenag Indonesia · AlAdhan Method 20</p><p className="mt-1 text-xs text-[#929c94]">Zona waktu mengikuti pengaturan perangkat secara otomatis.</p></div>
+      <div className="mt-5"><p className="text-sm font-semibold text-[#1b3028]">Koreksi waktu salat</p><p className="mt-1 text-xs text-[#849087]">Penyesuaian menit diterapkan pada jadwal dan countdown.</p>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          {([{key:"Fajr",name:"Subuh"},{key:"Dhuhr",name:"Zuhur"},{key:"Asr",name:"Asar"},{key:"Maghrib",name:"Magrib"},{key:"Isha",name:"Isya"}] as const).map(item=><label className="field-label" key={item.key}>{item.name}<select value={settings.offsets[item.key] ?? 0} onChange={event=>setSettings(old=>({...old,offsets:{...old.offsets,[item.key]:Number(event.target.value)}}))}>{Array.from({length:25},(_,i)=>i-12).map(value=><option key={value} value={value}>{value>0?"+":""}{value} menit</option>)}</select></label>)}
+        </div>
+      </div>
+      <div className="mt-5"><label className="field-label">Pengingat sebelum salat<select value={settings.reminderMinutes} onChange={event=>setSettings(old=>({...old,reminderMinutes:Number(event.target.value)}))}><option value={5}>5 menit sebelumnya</option><option value={10}>10 menit sebelumnya</option><option value={15}>15 menit sebelumnya</option></select></label></div>
+      <div className="mt-5 flex flex-wrap items-center justify-between gap-3"><button className="modal-secondary" onClick={()=>void enableReminders()}>{remindersEnabled && notificationPermission==="granted" ? "Izin notifikasi aktif" : "Aktifkan notifikasi"}</button><button className="modal-primary" onClick={()=>{localStorage.setItem("jadwal-ibadah-settings",JSON.stringify(settings));setSettingsOpen(false);}}>Simpan pengaturan</button></div>
+    </section>
+  </div>}
   {locationModal && <div className="modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setLocationModal(false);}}>
     <section className="location-modal" role="dialog" aria-modal="true" aria-labelledby="location-title">
       <div className="flex items-start justify-between gap-4"><div><p className="eyebrow-dark">PENGATURAN LOKASI</p><h2 id="location-title" className="mt-1 text-xl font-semibold text-[#182c25]">Pilih lokasi manual</h2><p className="mt-1 text-sm text-[#77847b]">Pilih minimal sampai kecamatan. Desa/kelurahan bersifat opsional.</p></div><button className="modal-close" onClick={()=>setLocationModal(false)} aria-label="Tutup"><X size={18}/></button></div>
