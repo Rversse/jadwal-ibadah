@@ -320,7 +320,7 @@ export default function App() {
     </section>
 
     <section className="mt-5 grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
-      <article className="feature-card block">
+      <article className="feature-card calendar-card">
         <div className="flex items-center justify-between gap-3">
           <div><p className="eyebrow-dark">KALENDER HIJRIAH</p><h2 className="mt-1 text-lg font-semibold text-[#1b3028]">{monthLabel}</h2></div>
           <div className="flex items-center gap-1">
@@ -342,7 +342,7 @@ export default function App() {
         </div>}
         <p className="mt-3 text-[10px] text-[#929c94]">Tanggal Hijriah mengikuti konversi kalender AlAdhan dan dapat berbeda dari penetapan resmi rukyat.</p>
       </article>
-      <article className="feature-card block">
+      <article className="feature-card ramadan-card">
         <span className="feature-icon"><MoonStar size={19}/></span>
         <p className="eyebrow-dark mt-3">RAMADAN</p>
         {ramadanDaysAway !== null ? <>
