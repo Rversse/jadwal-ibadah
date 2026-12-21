@@ -15,17 +15,18 @@ type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoic
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };
 type TasbihData = { count: number; today: number; total: number; date: string; zikr: string; target: number };
-type DuaCategory = "Semua" | "Setelah salat" | "Pagi & petang" | "Harian";
+type DuaCategory = "Semua" | "Setelah salat" | "Setelah azan" | "Harian";
 type DuaItem = { id: string; title: string; category: Exclude<DuaCategory, "Semua">; arabic: string; latin: string; meaning: string; source: string; note?: string };
 const DUA_ITEMS: DuaItem[] = [
   { id: "after-prayer", title: "Istigfar dan doa setelah salat", category: "Setelah salat", arabic: "أَسْتَغْفِرُ اللَّهَ (ثَلَاثًا) اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ", latin: "Astaghfirullah (3 kali). Allahumma antas-salaam wa minkas-salaam, tabaarakta yaa dzal-jalaali wal-ikraam.", meaning: "Aku memohon ampun kepada Allah (3 kali). Ya Allah, Engkaulah sumber keselamatan dan dari-Mu keselamatan. Mahaberkah Engkau, wahai Pemilik keagungan dan kemuliaan.", source: "Sahih Muslim 591", note: "Istigfar dibaca tiga kali, kemudian dilanjutkan doa." },
+  { id: "adhan", title: "Doa setelah mendengar azan", category: "Setelah azan", arabic: "اللَّهُمَّ رَبَّ هَذِهِ الدَّعْوَةِ التَّامَّةِ وَالصَّلَاةِ الْقَائِمَةِ آتِ مُحَمَّدًا الْوَسِيلَةَ وَالْفَضِيلَةَ وَابْعَثْهُ مَقَامًا مَحْمُودًا الَّذِي وَعَدْتَهُ", latin: "Allahumma rabba haadzihid-da'watit-taammah, wash-shalaatil-qaa'imah, aati Muhammadanil-wasiilata wal-fadhiilah, wab'atshu maqaamam mahmuudanil-ladzii wa'adtah.", meaning: "Ya Allah, Tuhan pemilik seruan yang sempurna ini dan salat yang didirikan, berilah Nabi Muhammad wasilah dan keutamaan, serta tempatkanlah beliau pada kedudukan terpuji yang telah Engkau janjikan.", source: "Sahih al-Bukhari 614" },
   { id: "sleep", title: "Doa sebelum tidur", category: "Harian", arabic: "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا", latin: "Bismika Allahumma amuutu wa ahyaa.", meaning: "Dengan nama-Mu, ya Allah, aku mati dan aku hidup.", source: "Sahih al-Bukhari 6324" },
   { id: "wake", title: "Doa bangun tidur", category: "Harian", arabic: "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ", latin: "Alhamdu lillaahil-ladzii ahyaanaa ba'da maa amaatanaa wa ilaihin-nusyuur.", meaning: "Segala puji bagi Allah yang menghidupkan kami setelah mematikan kami, dan kepada-Nya kami dibangkitkan.", source: "Sahih al-Bukhari 6324" },
   { id: "rabbana", title: "Doa kebaikan dunia dan akhirat", category: "Harian", arabic: "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ", latin: "Rabbanaa aatinaa fid-dunyaa hasanatan wa fil-aakhirati hasanatan wa qinaa 'adzaaban-naar.", meaning: "Ya Tuhan kami, berilah kami kebaikan di dunia dan kebaikan di akhirat, serta lindungilah kami dari azab neraka.", source: "Al-Qur'an, Al-Baqarah 2:201" },
   { id: "knowledge", title: "Doa memohon tambahan ilmu", category: "Harian", arabic: "رَبِّ زِدْنِي عِلْمًا", latin: "Rabbi zidnii 'ilmaa.", meaning: "Ya Tuhanku, tambahkanlah ilmu kepadaku.", source: "Al-Qur'an, Taha 20:114" },
   { id: "yunus", title: "Doa Nabi Yunus", category: "Harian", arabic: "لَا إِلَٰهَ إِلَّا أَنْتَ سُبْحَانَكَ إِنِّي كُنْتُ مِنَ الظَّالِمِينَ", latin: "Laa ilaaha illaa anta subhaanaka innii kuntu minazh-zhaalimiin.", meaning: "Tidak ada Tuhan selain Engkau. Mahasuci Engkau. Sungguh, aku termasuk orang-orang yang zalim.", source: "Al-Qur'an, Al-Anbiya 21:87" },
 ];
-const DUA_CATEGORIES: DuaCategory[] = ["Semua", "Setelah salat", "Pagi & petang", "Harian"];
+const DUA_CATEGORIES: DuaCategory[] = ["Semua", "Setelah salat", "Setelah azan", "Harian"];
 const DUA_FAVORITES_KEY = "jadwal-ibadah-doa-favorites";
 function loadDuaFavorites(): string[] {
   try { const saved = localStorage.getItem(DUA_FAVORITES_KEY); return saved ? JSON.parse(saved) as string[] : []; }
