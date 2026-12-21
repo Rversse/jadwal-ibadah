@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Bell, BellRing, CalendarDays, Clock3, Compass, MapPin, MoonStar, Settings2, Sun,
-  X, LoaderCircle, LocateFixed, Download, ChevronLeft, ChevronRight,
+  X, LoaderCircle, LocateFixed, Download, ChevronLeft, ChevronRight, Plus, RotateCcw, Check,
 } from "lucide-react";
 import {
   getProvinces, getRegencies, getDistricts, getVillages, reverseGeocode,
@@ -14,6 +14,28 @@ import { fetchHijriMonth, findNextRamadan, type HijriCalendarDay } from "./servi
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };
+type TasbihData = { count: number; today: number; total: number; date: string; zikr: string; target: number };
+const TASBIH_KEY = "jadwal-ibadah-tasbih";
+const ZIKR_OPTIONS = [
+  { value: "Subhanallah", meaning: "Mahasuci Allah" },
+  { value: "Alhamdulillah", meaning: "Segala puji bagi Allah" },
+  { value: "Allahu Akbar", meaning: "Allah Mahabesar" },
+  { value: "Astaghfirullah", meaning: "Aku memohon ampun kepada Allah" },
+  { value: "La ilaha illallah", meaning: "Tiada Tuhan selain Allah" },
+  { value: "Shalawat Nabi", meaning: "Allahumma sholli 'ala Muhammad" },
+];
+function loadTasbih(): TasbihData {
+  const today = new Date().toLocaleDateString("en-CA");
+  try {
+    const saved = localStorage.getItem(TASBIH_KEY);
+    if (saved) {
+      const data = JSON.parse(saved) as TasbihData;
+      return { ...data, today: data.date === today ? data.today : 0, date: today };
+    }
+  } catch { /* use defaults if stored data is invalid */ }
+  return { count: 0, today: 0, total: 0, date: today, zikr: "Subhanallah", target: 33 };
+}
+
 const HIJRI_MONTHS_ID = ["Muharam","Safar","Rabiulawal","Rabiulakhir","Jumadilawal","Jumadilakhir","Rajab","Syakban","Ramadan","Syawal","Zulkaidah","Zulhijah"];
 const HOLIDAY_LABELS_ID: Record<string, string> = {
   "beginning of the three holy months": "Awal bulan-bulan mulia",
@@ -79,6 +101,8 @@ export default function App() {
   const [calendarError, setCalendarError] = useState("");
   const [nextRamadan, setNextRamadan] = useState<{ date: Date; hijriYear: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [tasbih, setTasbih] = useState<TasbihData>(() => loadTasbih());
+  const [tasbihNotice, setTasbihNotice] = useState("");
   const [settings, setSettings] = useState<PrayerSettings>(() => {
     try { const saved = localStorage.getItem("jadwal-ibadah-settings"); return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS; } catch { return DEFAULT_SETTINGS; }
   });
@@ -122,6 +146,15 @@ export default function App() {
       .catch(() => { if (active) setNextRamadan(null); });
     return () => { active = false; };
   }, [location?.latitude, location?.longitude, calendarMonth.getFullYear(), calendarMonth.getMonth()]);
+
+  useEffect(() => {
+    localStorage.setItem(TASBIH_KEY, JSON.stringify(tasbih));
+  }, [tasbih]);
+
+  useEffect(() => {
+    const today = new Date().toLocaleDateString("en-CA");
+    if (tasbih.date !== today) setTasbih(value => ({ ...value, today: 0, date: today }));
+  }, [now, tasbih.date]);
 
   useEffect(() => {
     const handler = (event: Event) => { event.preventDefault(); setInstallPrompt(event as BeforeInstallPromptEvent); };
@@ -188,6 +221,27 @@ export default function App() {
     ? Math.max(0, Math.ceil((new Date(nextRamadan.date.getFullYear(), nextRamadan.date.getMonth(), nextRamadan.date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000))
     : null;
   const monthLabel = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(calendarMonth);
+
+  function incrementTasbih() {
+    const today = new Date().toLocaleDateString("en-CA");
+    const nextCount = tasbih.count + 1;
+    const reached = nextCount >= tasbih.target;
+    setTasbih(value => ({
+      ...value,
+      count: reached ? 0 : nextCount,
+      today: (value.date === today ? value.today : 0) + 1,
+      total: value.total + 1,
+      date: today,
+    }));
+    if (reached) {
+      setTasbihNotice(`Target ${tasbih.target} kali tercapai.`);
+      if ("vibrate" in navigator) navigator.vibrate?.([80, 50, 120]);
+    } else if ("vibrate" in navigator) navigator.vibrate?.(15);
+  }
+  function resetTasbihSession() {
+    setTasbih(value => ({ ...value, count: 0 }));
+    setTasbihNotice("Hitungan sesi direset.");
+  }
 
   async function enableReminders() {
     if (!("Notification" in window)) { setError("Browser ini tidak mendukung notifikasi."); return; }
@@ -433,6 +487,36 @@ export default function App() {
           <p className="mt-2 text-[10px] text-[#929c94]">Gunakan kompas perangkat untuk menyelaraskan arah utara. Panah menunjukkan arah kiblat relatif terhadap utara.</p>
         </div>
         <div className="qibla-dial" aria-label={location ? `Arah kiblat ${qiblaBearing(location).toFixed(1)} derajat dari utara` : "Arah kiblat belum tersedia"}><span className="qibla-north">U</span><span className="qibla-needle" style={{ transform: `rotate(${location ? qiblaBearing(location) : 0}deg)` }}><span/></span></div>
+      </article>
+    </section>
+
+    <section className="mt-5">
+      <article className="tasbih-panel">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="eyebrow-dark">IBADAH HARIAN</p><h2 className="mt-1 text-xl font-semibold text-[#1b3028]">Tasbih digital</h2><p className="mt-1 text-sm text-[#77847b]">Hitung zikir dan jaga rutinitas harian.</p></div>
+          <span className="tasbih-saved"><Check size={13}/> Tersimpan di perangkat</span>
+        </div>
+        <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_0.8fr]">
+          <div className="rounded-2xl border border-[#e8ece5] bg-[#fafbf8] p-4 sm:p-6">
+            <label className="field-label">Pilih zikir<select value={tasbih.zikr} onChange={event=>{setTasbih(value=>({...value,zikr:event.target.value,count:0}));setTasbihNotice("");}}>{ZIKR_OPTIONS.map(item=><option key={item.value} value={item.value}>{item.value}</option>)}</select></label>
+            <p className="mt-2 text-xs text-[#849087]">{ZIKR_OPTIONS.find(item=>item.value===tasbih.zikr)?.meaning}</p>
+            <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
+              <div><p className="eyebrow-dark">HITUNGAN SESI</p><p className="mt-1 font-mono text-5xl font-semibold tracking-tight text-[#1b3028] tabular-nums">{tasbih.count}</p></div>
+              <div className="text-right"><p className="text-xs text-[#849087]">Target</p><select aria-label="Target zikir" className="mt-1 rounded-lg border border-[#dfe5dc] bg-white px-3 py-2 text-sm font-semibold text-[#1b3028]" value={tasbih.target} onChange={event=>setTasbih(value=>({...value,target:Number(event.target.value)}))}><option value={33}>33 kali</option><option value={100}>100 kali</option><option value={1000}>1.000 kali</option></select></div>
+            </div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#e9eee6]"><div className="h-full rounded-full bg-[#b49a60] transition-all" style={{width:`${Math.min(100,tasbih.count/tasbih.target*100)}%`}}/></div>
+            <div className="mt-5 flex items-center gap-3">
+              <button className="tasbih-reset" onClick={resetTasbihSession} aria-label="Reset hitungan"><RotateCcw size={17}/></button>
+              <button className="tasbih-count-button" onClick={incrementTasbih} aria-label="Tambah satu hitungan zikir"><Plus size={24}/><span>Hitung</span></button>
+            </div>
+            <p className="mt-3 min-h-5 text-center text-xs text-[#8a968d]" aria-live="polite">{tasbihNotice || `${Math.max(0,tasbih.target-tasbih.count)} hitungan lagi menuju target.`}</p>
+          </div>
+          <div className="grid grid-cols-2 gap-3 content-start">
+            <div className="tasbih-stat"><p className="text-xs text-[#849087]">Hari ini</p><p className="mt-2 font-mono text-2xl font-semibold text-[#1b3028]">{tasbih.today.toLocaleString("id-ID")}</p><p className="mt-1 text-[10px] text-[#929c94]">zikir</p></div>
+            <div className="tasbih-stat"><p className="text-xs text-[#849087]">Total tersimpan</p><p className="mt-2 font-mono text-2xl font-semibold text-[#1b3028]">{tasbih.total.toLocaleString("id-ID")}</p><p className="mt-1 text-[10px] text-[#929c94]">zikir</p></div>
+            <div className="col-span-2 rounded-xl border border-[#e8ece5] bg-white p-4"><p className="text-sm font-semibold text-[#1b3028]">Catatan penggunaan</p><ul className="mt-2 space-y-2 text-xs leading-5 text-[#77847b]"><li>• Hitungan otomatis tersimpan di browser ini.</li><li>• Saat target tercapai, hitungan sesi kembali ke nol dan total tetap bertambah.</li><li>• Getaran bergantung pada dukungan perangkat.</li></ul></div>
+          </div>
+        </div>
       </article>
     </section>
 
