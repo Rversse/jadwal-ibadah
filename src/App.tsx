@@ -11,7 +11,9 @@ import {
 import { addMinutes, fetchPrayerTimes, formatCountdown, minutesUntil, type PrayerDay } from "./services/prayerApi";
 
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
-type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };\ntype PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };\nconst DEFAULT_SETTINGS: PrayerSettings = { offsets: { Fajr: 0, Dhuhr: 0, Asr: 0, Maghrib: 0, Isha: 0 }, reminderMinutes: 10 };
+type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
+type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };
+const DEFAULT_SETTINGS: PrayerSettings = { offsets: { Fajr: 0, Dhuhr: 0, Asr: 0, Maghrib: 0, Isha: 0 }, reminderMinutes: 10 };
 
 export default function App() {
   const [now, setNow] = useState(() => new Date());
@@ -34,7 +36,11 @@ export default function App() {
   const [remindersEnabled, setRemindersEnabled] = useState(() => localStorage.getItem("jadwal-ibadah-reminders") === "true");
   const [notificationPermission, setNotificationPermission] = useState<NotificationPermission>(() => "Notification" in window ? Notification.permission : "denied");
   const [installPrompt, setInstallPrompt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installMessage, setInstallMessage] = useState("");\n  const [settingsOpen, setSettingsOpen] = useState(false);\n  const [settings, setSettings] = useState<PrayerSettings>(() => {\n    try { const saved = localStorage.getItem("jadwal-ibadah-settings"); return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS; } catch { return DEFAULT_SETTINGS; }\n  });
+  const [installMessage, setInstallMessage] = useState("");
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settings, setSettings] = useState<PrayerSettings>(() => {
+    try { const saved = localStorage.getItem("jadwal-ibadah-settings"); return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS; } catch { return DEFAULT_SETTINGS; }
+  });
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
@@ -68,7 +74,12 @@ export default function App() {
     return () => window.removeEventListener("beforeinstallprompt", handler);
   }, []);
 
-  const timings = useMemo(() => {\n    if (!prayerDay?.timings) return undefined;\n    const adjusted = { ...prayerDay.timings };\n    (["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const).forEach(key => { adjusted[key] = addMinutes(adjusted[key], settings.offsets[key] ?? 0); });\n    return adjusted;\n  }, [prayerDay, settings.offsets]);
+  const timings = useMemo(() => {
+    if (!prayerDay?.timings) return undefined;
+    const adjusted = { ...prayerDay.timings };
+    (["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"] as const).forEach(key => { adjusted[key] = addMinutes(adjusted[key], settings.offsets[key] ?? 0); });
+    return adjusted;
+  }, [prayerDay, settings.offsets]);
 
   useEffect(() => {
     if (!remindersEnabled || notificationPermission !== "granted" || !timings) return;
