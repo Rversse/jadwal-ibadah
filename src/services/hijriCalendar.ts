@@ -6,6 +6,30 @@ export type HijriCalendarDay = {
   timings: { Fajr: string; Maghrib: string; Imsak: string };
 };
 
+const indonesiaHolidayCache = new Map<number, Map<string, string[]>>();
+
+async function fetchIndonesiaHolidays(year: number): Promise<Map<string, string[]>> {
+  const cached = indonesiaHolidayCache.get(year);
+  if (cached) return cached;
+  try {
+    const response = await fetch(`https://date.nager.at/api/v3/PublicHolidays/${year}/ID`);
+    if (!response.ok) return new Map();
+    const holidays = await response.json() as Array<{ date: string; localName?: string; name?: string }>;
+    const result = new Map<string, string[]>();
+    for (const holiday of holidays) {
+      const label = holiday.localName?.trim() || holiday.name?.trim();
+      if (!label) continue;
+      const current = result.get(holiday.date) ?? [];
+      current.push(label);
+      result.set(holiday.date, current);
+    }
+    indonesiaHolidayCache.set(year, result);
+    return result;
+  } catch {
+    return new Map();
+  }
+}
+
 function cleanTime(value: string): string {
   return value?.match(/\d{2}:\d{2}/)?.[0] ?? "--:--";
 }
@@ -27,15 +51,20 @@ export async function fetchHijriMonth(coords: Coordinates, year: number, month: 
     timings: HijriCalendarDay["timings"];
   }> };
   if (payload.code !== 200 || !Array.isArray(payload.data)) throw new Error("Data kalender Hijriah tidak valid.");
-  return payload.data.map(item => ({
+  const nationalHolidays = await fetchIndonesiaHolidays(year);
+  return payload.data.map(item => {
+    const [day, monthNumber, gregorianYear] = item.date.gregorian.date.split("-");
+    const nationalLabels = nationalHolidays.get(`${gregorianYear}-${monthNumber}-${day}`) ?? [];
+    const islamicLabels = item.date.hijri.holidays ?? [];
+    return {
     gregorian: item.date.gregorian,
-    hijri: item.date.hijri,
+    hijri: { ...item.date.hijri, holidays: [...islamicLabels, ...nationalLabels] },
     timings: {
       Fajr: cleanTime(item.timings.Fajr),
       Maghrib: cleanTime(item.timings.Maghrib),
       Imsak: cleanTime(item.timings.Imsak),
     },
-  }));
+  }; });
 }
 
 export async function findNextRamadan(coords: Coordinates, from = new Date()): Promise<{ date: Date; hijriYear: string } | null> {

@@ -14,7 +14,7 @@ export type PrayerTimings = {
 };
 export type PrayerDay = {
   timings: PrayerTimings;
-  hijri: { day: string; month: { en: string; ar: string }; year: string };
+  hijri: { day: string; month: { number: number; en: string; ar: string }; year: string };
   readable: string;
 };
 

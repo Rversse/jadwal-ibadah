@@ -38,3 +38,12 @@
 .calendar-card .grid{min-width:0;}
 .ramadan-card .feature-icon{margin-bottom:12px;}
 @media(max-width:640px){.calendar-card,.ramadan-card{padding:16px;}.calendar-card .min-h-\[58px\]{min-height:52px;}}
+
+
+/* Qibla direction dial: bearing is measured clockwise from true north. */
+.qibla-card{display:flex;align-items:center;min-width:0;gap:14px;}
+.qibla-dial{position:relative;display:grid;flex:0 0 92px;width:92px;height:92px;place-items:center;border:1px solid #e5e9e2;border-radius:9999px;background:radial-gradient(circle,#fff 58%,#f7f8f4 59%);color:#9a865a;}
+.qibla-north{position:absolute;top:7px;font-size:10px;font-weight:700;color:#849087;}
+.qibla-needle{position:absolute;inset:17px;display:flex;justify-content:center;transform-origin:center center;}
+.qibla-needle span{display:block;width:3px;height:29px;border-radius:4px;background:linear-gradient(to bottom,#1b3a2e 0 50%,#d6bd83 50% 100%);}
+@media(max-width:480px){.qibla-card{align-items:flex-start;}.qibla-dial{flex-basis:76px;width:76px;height:76px;}.qibla-needle{inset:14px;}.qibla-needle span{height:23px;}}
