@@ -17,6 +17,7 @@ type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number
 const HIJRI_MONTHS_ID = ["Muharam","Safar","Rabiulawal","Rabiulakhir","Jumadilawal","Jumadilakhir","Rajab","Syakban","Ramadan","Syawal","Zulkaidah","Zulhijah"];
 const HOLIDAY_LABELS_ID: Record<string, string> = {
   "beginning of the three holy months": "Awal bulan-bulan mulia",
+  "beginning of the holy months": "Awal bulan-bulan mulia",
   "lailat al-raghaib": "Malam Raghaib",
   "lailat al-miraj": "Isra Mikraj",
   "lailat al-baraat": "Nisfu Syakban",
