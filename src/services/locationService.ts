@@ -33,7 +33,7 @@ async function readRegions(path: string): Promise<Region[]> {
       name: item.name,
       latitude: typeof item.lat === "number" ? item.lat : undefined,
       longitude: typeof item.lng === "number" ? item.lng : undefined,
-    }));
+    })).sort((a, b) => a.name.localeCompare(b.name, "id-ID", { sensitivity: "base" }));
   } catch (error) {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw new Error("Permintaan data wilayah terlalu lama. Periksa koneksi lalu coba lagi.");
