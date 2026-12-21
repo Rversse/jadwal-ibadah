@@ -15,6 +15,20 @@ type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoic
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };
 type TasbihData = { count: number; today: number; total: number; date: string; zikr: string; target: number };
+type RamadanDayRecord = { fasting: boolean; quranPages: number };
+type RamadanProgress = { days: Record<string, RamadanDayRecord>; totalPages: number; pageTarget: number; sahurReminder: boolean; iftarReminder: boolean };
+const RAMADAN_KEY = "jadwal-ibadah-ramadan-progress";
+function loadRamadanProgress(): RamadanProgress {
+  try {
+    const raw = localStorage.getItem(RAMADAN_KEY);
+    if (raw) {
+      const saved = JSON.parse(raw) as Partial<RamadanProgress>;
+      return { days: saved.days ?? {}, totalPages: saved.totalPages ?? 0, pageTarget: saved.pageTarget ?? 604, sahurReminder: saved.sahurReminder ?? true, iftarReminder: saved.iftarReminder ?? true };
+    }
+  } catch { /* reset malformed local data */ }
+  return { days: {}, totalPages: 0, pageTarget: 604, sahurReminder: true, iftarReminder: true };
+}
+
 type DuaCategory = "Semua" | "Setelah salat" | "Setelah azan" | "Harian";
 type DuaItem = { id: string; title: string; category: Exclude<DuaCategory, "Semua">; arabic: string; latin: string; meaning: string; source: string; note?: string };
 const DUA_ITEMS: DuaItem[] = [
@@ -126,6 +140,10 @@ export default function App() {
   const [duaFavorites, setDuaFavorites] = useState<string[]>(() => loadDuaFavorites());
   const [showDuaFavorites, setShowDuaFavorites] = useState(false);
   const [copiedDua, setCopiedDua] = useState("");
+  const [ramadanProgress, setRamadanProgress] = useState<RamadanProgress>(() => loadRamadanProgress());
+  const [quranPagesInput, setQuranPagesInput] = useState("1");
+  const [ramadanNotice, setRamadanNotice] = useState("");
+
 
   const [settings, setSettings] = useState<PrayerSettings>(() => {
     try { const saved = localStorage.getItem("jadwal-ibadah-settings"); return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS; } catch { return DEFAULT_SETTINGS; }
@@ -172,6 +190,10 @@ export default function App() {
   }, [location?.latitude, location?.longitude, calendarMonth.getFullYear(), calendarMonth.getMonth()]);
 
   useEffect(() => {
+    localStorage.setItem(RAMADAN_KEY, JSON.stringify(ramadanProgress));
+  }, [ramadanProgress]);
+
+  useEffect(() => {
     localStorage.setItem(DUA_FAVORITES_KEY, JSON.stringify(duaFavorites));
   }, [duaFavorites]);
 
@@ -211,6 +233,8 @@ export default function App() {
         { at: addMinutes(time, -settings.reminderMinutes), suffix: "before", title: `${name} ${settings.reminderMinutes} menit lagi`, body: `Persiapan untuk salat ${name}.` },
         { at: time, suffix: "at", title: `Waktu salat ${name}`, body: `Sudah masuk waktu salat ${name}.` },
       ];
+      if (ramadanProgress.sahurReminder && timings.Imsak) events.push({ at: timings.Imsak, suffix: "sahur", title: "Waktu imsak", body: "Waktu imsak telah tiba. Persiapkan diri untuk memulai puasa." });
+      if (ramadanProgress.iftarReminder) events.push({ at: timings.Maghrib, suffix: "iftar", title: "Waktu berbuka", body: "Waktu berbuka puasa telah tiba." });
       for (const event of events) {
         if (event.at !== current) continue;
         const key = `jadwal-ibadah-notified-${now.toLocaleDateString("en-CA")}-${name}-${event.suffix}`;
@@ -219,7 +243,7 @@ export default function App() {
         localStorage.setItem(key, "true");
       }
     }
-  }, [now, remindersEnabled, notificationPermission, timings, settings.reminderMinutes]);
+  }, [now, remindersEnabled, notificationPermission, timings, settings.reminderMinutes, ramadanProgress.sahurReminder, ramadanProgress.iftarReminder]);
 
   const clock = new Intl.DateTimeFormat("id-ID", {
     hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false,
@@ -249,6 +273,11 @@ export default function App() {
     ? Math.max(0, Math.ceil((new Date(nextRamadan.date.getFullYear(), nextRamadan.date.getMonth(), nextRamadan.date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000))
     : null;
   const monthLabel = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(calendarMonth);
+  const ramadanDateKey = now.toLocaleDateString("en-CA");
+  const todayRamadanRecord = ramadanProgress.days[ramadanDateKey] ?? { fasting: false, quranPages: 0 };
+  const ramadanDaysCompleted = Object.values(ramadanProgress.days).filter(day => day.fasting).length;
+  const quranProgressPercent = Math.min(100, ramadanProgress.totalPages / Math.max(1, ramadanProgress.pageTarget) * 100);
+
 
   const visibleDuas = DUA_ITEMS.filter(item => {
     const matchesCategory = duaCategory === "Semua" || item.category === duaCategory;
@@ -266,6 +295,24 @@ export default function App() {
     } catch {
       setError("Browser tidak mengizinkan penyalinan otomatis. Salin teks doa secara manual.");
     }
+  }
+
+  function updateRamadanToday(patch: Partial<RamadanDayRecord>) {
+    setRamadanProgress(value => ({
+      ...value,
+      days: { ...value.days, [ramadanDateKey]: { ...(value.days[ramadanDateKey] ?? { fasting: false, quranPages: 0 }), ...patch } },
+    }));
+  }
+  function addQuranPages() {
+    const pages = Number(quranPagesInput);
+    if (!Number.isInteger(pages) || pages < 1 || pages > 604) { setRamadanNotice("Masukkan jumlah halaman antara 1 sampai 604."); return; }
+    setRamadanProgress(value => ({
+      ...value,
+      totalPages: value.totalPages + pages,
+      days: { ...value.days, [ramadanDateKey]: { ...(value.days[ramadanDateKey] ?? { fasting: false, quranPages: 0 }), quranPages: (value.days[ramadanDateKey]?.quranPages ?? 0) + pages } },
+    }));
+    setQuranPagesInput("1");
+    setRamadanNotice(`${pages} halaman ditambahkan ke progres tilawah.`);
   }
 
   function incrementTasbih() {
@@ -484,6 +531,45 @@ export default function App() {
 
     <section className="reminder-panel mt-5">
       <div className="flex items-start gap-3"><span className="feature-icon"><BellRing size={19}/></span><div className="min-w-0 flex-1"><p className="font-semibold text-[#1b3028]">Pengingat waktu salat</p><p className="mt-1 text-sm text-[#77847b]">{remindersEnabled && notificationPermission === "granted" ? "Pengingat aktif saat aplikasi terbuka." : "Aktifkan notifikasi agar browser mengingatkan saat masuk waktu salat. Aplikasi harus tetap terbuka."}</p><button className="reminder-toggle mt-3" onClick={()=>void enableReminders()}>{remindersEnabled && notificationPermission === "granted" ? "Perbarui izin notifikasi" : "Aktifkan pengingat"}</button></div></div>
+    </section>
+
+
+    <section className="mt-5">
+      <article className="ramadan-progress-panel">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div><p className="eyebrow-dark">MODE RAMADAN</p><h2 className="mt-1 text-xl font-semibold text-[#1b3028]">Persiapan dan progres ibadah</h2><p className="mt-1 text-sm text-[#77847b]">Catat puasa dan tilawah harian. Data tersimpan di perangkat ini.</p></div>
+          <span className="ramadan-local"><Check size={13}/> Tersimpan lokal</span>
+        </div>
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          <div className="ramadan-stat"><p className="text-xs text-[#849087]">Hari berpuasa tercatat</p><p className="mt-2 font-mono text-3xl font-semibold text-[#1b3028]">{ramadanDaysCompleted}</p><p className="mt-1 text-[10px] text-[#929c94]">Hari yang ditandai selesai</p></div>
+          <div className="ramadan-stat"><p className="text-xs text-[#849087]">Total tilawah</p><p className="mt-2 font-mono text-3xl font-semibold text-[#1b3028]">{ramadanProgress.totalPages.toLocaleString("id-ID")}</p><p className="mt-1 text-[10px] text-[#929c94]">dari {ramadanProgress.pageTarget.toLocaleString("id-ID")} halaman</p></div>
+          <div className="ramadan-stat"><p className="text-xs text-[#849087]">Target khatam</p><p className="mt-2 font-mono text-3xl font-semibold text-[#1b3028]">{Math.round(quranProgressPercent)}%</p><p className="mt-1 text-[10px] text-[#929c94]">Progres menuju target</p></div>
+        </div>
+        <div className="mt-5 grid gap-4 lg:grid-cols-2">
+          <div className="rounded-xl border border-[#e8ece5] bg-[#fafbf8] p-4">
+            <h3 className="text-sm font-semibold text-[#1b3028]">Checklist puasa hari ini</h3>
+            <p className="mt-1 text-xs text-[#849087]">{date}</p>
+            <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-xl border border-[#e2e8df] bg-white p-3 text-sm text-[#34483c]"><input type="checkbox" className="h-4 w-4 accent-[#1b3a2e]" checked={todayRamadanRecord.fasting} onChange={event=>updateRamadanToday({fasting:event.target.checked})}/> Saya telah menyelesaikan puasa hari ini</label>
+            <p className="mt-2 text-[10px] leading-5 text-[#929c94]">Checklist ini adalah catatan pribadi, bukan penentu sah atau tidaknya puasa.</p>
+          </div>
+          <div className="rounded-xl border border-[#e8ece5] bg-[#fafbf8] p-4">
+            <h3 className="text-sm font-semibold text-[#1b3028]">Catat tilawah Al-Qur'an</h3>
+            <p className="mt-1 text-xs text-[#849087]">Halaman yang dibaca hari ini: {todayRamadanRecord.quranPages}</p>
+            <div className="mt-3 flex gap-2"><input className="ramadan-pages-input" type="number" min="1" max="604" step="1" value={quranPagesInput} onChange={event=>setQuranPagesInput(event.target.value)} aria-label="Jumlah halaman Al-Qur'an"/><button className="ramadan-add-button" onClick={addQuranPages}><Plus size={15}/> Tambah</button></div>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#e9eee6]"><div className="h-full rounded-full bg-[#b49a60] transition-all" style={{width:`${quranProgressPercent}%`}}/></div>
+            <label className="mt-3 flex items-center justify-between gap-3 text-xs text-[#77847b]">Target halaman<select className="ramadan-target" value={ramadanProgress.pageTarget} onChange={event=>setRamadanProgress(value=>({...value,pageTarget:Number(event.target.value)}))}><option value={604}>604 halaman (1 kali khatam)</option><option value={302}>302 halaman</option><option value={150}>150 halaman</option></select></label>
+          </div>
+        </div>
+        <div className="mt-4 rounded-xl border border-[#e8ece5] p-4">
+          <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-[#1b3028]">Pengingat sahur dan berbuka</h3><p className="mt-1 text-xs text-[#849087]">Menggunakan jadwal imsak dan Magrib sesuai lokasi terpilih.</p></div><span className="text-xs text-[#929c94]">{remindersEnabled && notificationPermission==="granted" ? "Notifikasi tersedia" : "Aktifkan notifikasi waktu salat di atas"}</span></div>
+          <div className="mt-3 flex flex-wrap gap-4">
+            <label className="flex items-center gap-2 text-sm text-[#526257]"><input type="checkbox" className="accent-[#1b3a2e]" checked={ramadanProgress.sahurReminder} onChange={event=>setRamadanProgress(value=>({...value,sahurReminder:event.target.checked}))}/> Pengingat imsak</label>
+            <label className="flex items-center gap-2 text-sm text-[#526257]"><input type="checkbox" className="accent-[#1b3a2e]" checked={ramadanProgress.iftarReminder} onChange={event=>setRamadanProgress(value=>({...value,iftarReminder:event.target.checked}))}/> Pengingat berbuka</label>
+          </div>
+          <p className="mt-2 text-[10px] text-[#929c94]">Notifikasi berjalan saat aplikasi terbuka dan izin browser diberikan.</p>
+        </div>
+        {ramadanNotice && <p className="mt-3 text-xs text-[#806d40]" role="status">{ramadanNotice}</p>}
+      </article>
     </section>
 
     <section className="mt-5 grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
