@@ -505,10 +505,10 @@ export default function App() {
   }
 
   return <main className="min-h-screen px-4 py-6 pb-28 sm:px-8 sm:pb-8"><div className="mx-auto max-w-6xl">
-    <header className="flex items-center justify-between gap-4">
+    <header className="app-header flex items-center justify-between gap-4">
       <a className="flex items-center gap-3" href="./" aria-label="Beranda">
         <div className="brand-mark"><MoonStar size={21}/></div>
-        <div><p className="text-sm font-semibold tracking-wide text-white">JADWAL IBADAH</p><p className="text-xs text-white/50">Ruang ibadah keluarga</p></div>
+        <div><p className="text-sm font-semibold tracking-wide text-[#17382d]">JADWAL IBADAH</p><p className="text-xs text-[#718077]">Ruang ibadah keluarga</p></div>
       </a>
       <div className="flex items-center gap-2">{installPrompt && <button className="install-button" onClick={()=>void installApp()}><Download size={15}/> Pasang</button>}<button className="icon-button" aria-label="Pengaturan" onClick={()=>setSettingsOpen(true)}><Settings2 size={19}/></button></div>
     </header>
