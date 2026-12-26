@@ -32,8 +32,23 @@ export async function fetchPrayerTimes(coords: Coordinates, date = new Date()): 
     method: "20",
     school: "0",
   });
-  const response = await fetch(`https://api.aladhan.com/v1/timings/${datePath}?${params.toString()}`);
-  if (!response.ok) throw new Error("Server jadwal salat tidak merespons.");
+  const controller = new AbortController();
+  const timeout = window.setTimeout(() => controller.abort(), 12000);
+  let response: Response;
+  try {
+    response = await fetch(`https://api.aladhan.com/v1/timings/${datePath}?${params.toString()}`, { signal: controller.signal });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new Error("Permintaan jadwal salat terlalu lama. Coba lagi saat koneksi tersedia.");
+    }
+    if (error instanceof TypeError) {
+      throw new Error("Tidak bisa menghubungi server jadwal salat. Periksa koneksi internet.");
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timeout);
+  }
+  if (!response.ok) throw new Error(`Server jadwal salat merespons HTTP ${response.status}.`);
   const payload = await response.json() as {
     code: number;
     data?: {

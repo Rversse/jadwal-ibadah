@@ -10,7 +10,7 @@ export default defineConfig({
     tailwindcss(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["favicon.svg"],
+      includeAssets: ["favicon.svg", "pwa-192.png", "pwa-512.png", "pwa-maskable-512.png"],
       manifest: {
         name: "Jadwal Ibadah Keluarga",
         short_name: "Jadwal Ibadah",
@@ -22,8 +22,9 @@ export default defineConfig({
         start_url: "/jadwal-ibadah/",
         scope: "/jadwal-ibadah/",
         icons: [
-          { src: "pwa-192.svg", sizes: "192x192", type: "image/svg+xml", purpose: "any" },
-          { src: "pwa-512.svg", sizes: "512x512", type: "image/svg+xml", purpose: "any" }
+          { src: "pwa-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "pwa-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "pwa-maskable-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
         ]
       },
       workbox: {
