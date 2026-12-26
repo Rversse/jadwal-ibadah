@@ -38,7 +38,7 @@ export default function BerandaTab({
     <section className="mt-8">
       <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
         <div><p className="eyebrow-dark">JADWAL HARIAN</p><h2 className="mt-1 text-xl font-semibold text-[#182c25]">Waktu salat</h2>
-          {hijri && <p className="mt-1 text-xs text-[#849087]">{hijri.day} {HIJRI_MONTHS_ID[(hijri.month.number ?? 1) - 1]} {hijri.year} H · Metode Kemenag Indonesia</p>}
+          {hijri && <p className="mt-1 text-xs text-[#849087]">{hijri.day} {hijriMonths[(hijri.month.number ?? 1) - 1]} {hijri.year} H · Metode Kemenag Indonesia</p>}
         </div>
         {loadingPrayer && <span className="flex items-center gap-2 text-xs text-[#849087]"><LoaderCircle size={14} className="animate-spin"/> Memuat jadwal</span>}
       </div>
