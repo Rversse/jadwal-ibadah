@@ -1,5 +1,6 @@
 import { BookOpen, Copy, Heart, Search } from "lucide-react";
 import type { PanduanTabProps } from "./types";
+import Phase3ContentPanel from "../Phase3ContentPanel";
 
 export default function PanduanTab({
   visibleDuas, duaSearch, setDuaSearch, showDuaFavorites, setShowDuaFavorites,
@@ -8,6 +9,8 @@ export default function PanduanTab({
 }: PanduanTabProps) {
   return (
     <>
+
+    <Phase3ContentPanel mode="library" />
 
     <section className="mt-5">
       <article className="dua-panel">
