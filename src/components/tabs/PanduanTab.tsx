@@ -26,7 +26,7 @@ export default function PanduanTab({
           {visibleDuas.map(item=><article className="dua-item" key={item.id}>
             <div className="flex items-start justify-between gap-3">
               <div><span className="dua-tag">{item.category}</span><h3 className="mt-2 text-base font-semibold text-[#1b3028]">{item.title}</h3></div>
-              <button className={`dua-favorite ${duaFavorites.includes(item.id) ? "active" : ""}`} onClick={()=>setDuaFavorites(value=>value.includes(item.id) ? value.filter(id=>id!==item.id) : [...value,item.id])} aria-label={duaFavorites.includes(item.id) ? "Hapus dari favorit" : "Tambah ke favorit"}><Heart size={17} fill={duaFavorites.includes(item.id) ? "currentColor" : "none"}/></button>
+              <button className={`dua-favorite ${duaFavorites.includes(item.id) ? "active" : ""}`} onClick={()=>setDuaFavoritesList(value=>value.includes(item.id) ? value.filter(id=>id!==item.id) : [...value,item.id])} aria-label={duaFavorites.includes(item.id) ? "Hapus dari favorit" : "Tambah ke favorit"}><Heart size={17} fill={duaFavorites.includes(item.id) ? "currentColor" : "none"}/></button>
             </div>
             <p className="dua-arabic mt-4" lang="ar" dir="rtl">{item.arabic}</p>
             <div className="mt-4"><p className="text-[10px] font-bold tracking-[.15em] text-[#9a865a]">LATIN</p><p className="mt-1 text-sm leading-7 text-[#34483c]">{item.latin}</p></div>
