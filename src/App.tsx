@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  CalendarDays, Clock3, Heart, BookOpen, MoonStar, Settings2, Sun,
+  CalendarDays, Clock3, Heart, BookOpen, MoonStar, Settings2, Sun, Globe2,
   X, LoaderCircle, LocateFixed, Download,
 } from "lucide-react";
 import {
@@ -18,13 +18,16 @@ import BerandaTab from "./components/tabs/BerandaTab";
 import IbadahTab from "./components/tabs/IbadahTab";
 import KalenderTab from "./components/tabs/KalenderTab";
 import PanduanTab from "./components/tabs/PanduanTab";
+import WorldPrayerTab from "./components/tabs/WorldPrayerTab";
+import Phase3ContentPanel from "./components/Phase3ContentPanel";
+import { getOfficialHolidays } from "./services/officialHolidays";
 import type {
   BerandaTabProps, IbadahTabProps, KalenderTabProps, PanduanTabProps,
 } from "./components/tabs/types";
 import { fetchHijriMonth, findNextRamadan, type HijriCalendarDay } from "./services/hijriCalendar";
 import { getSunnahFasts } from "./services/sunnahFasting";
 
-type AppTab = "beranda" | "ibadah" | "kalender" | "panduan";
+type AppTab = "beranda" | "ibadah" | "kalender" | "quran" | "panduan" | "dunia";
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };
@@ -77,7 +80,6 @@ function loadDuaFavorites(): string[] {
   catch { return []; }
 }
 
-const TASBIH_KEY = "jadwal-ibadah-tasbih";
 const ZIKR_OPTIONS = [
   { value: "Subhanallah", meaning: "Mahasuci Allah" },
   { value: "Alhamdulillah", meaning: "Segala puji bagi Allah" },
@@ -87,15 +89,7 @@ const ZIKR_OPTIONS = [
   { value: "Shalawat Nabi", meaning: "Allahumma sholli 'ala Muhammad" },
 ];
 function loadTasbih(): TasbihData {
-  const today = new Date().toLocaleDateString("en-CA");
-  try {
-    const saved = localStorage.getItem(TASBIH_KEY);
-    if (saved) {
-      const data = JSON.parse(saved) as TasbihData;
-      return { ...data, today: data.date === today ? data.today : 0, date: today };
-    }
-  } catch { /* use defaults if stored data is invalid */ }
-  return { count: 0, today: 0, total: 0, date: today, zikr: "Subhanallah", target: 33 };
+  return { count: 0, today: 0, total: 0, date: new Date().toLocaleDateString("en-CA"), zikr: "Subhanallah", target: 33 };
 }
 
 const HIJRI_MONTHS_ID = ["Muharam","Safar","Rabiulawal","Rabiulakhir","Jumadilawal","Jumadilakhir","Rajab","Syakban","Ramadan","Syawal","Zulkaidah","Zulhijah"];
@@ -219,14 +213,6 @@ export default function App() {
     localStorage.setItem(DUA_FAVORITES_KEY, JSON.stringify(duaFavorites));
   }, [duaFavorites]);
 
-  useEffect(() => {
-    localStorage.setItem(TASBIH_KEY, JSON.stringify(tasbih));
-  }, [tasbih]);
-
-  useEffect(() => {
-    const today = new Date().toLocaleDateString("en-CA");
-    if (tasbih.date !== today) setTasbih(value => ({ ...value, today: 0, date: today }));
-  }, [now, tasbih.date]);
 
   useEffect(() => {
     const handler = (event: Event) => { event.preventDefault(); setInstallPrompt(event as BeforeInstallPromptEvent); };
@@ -292,10 +278,13 @@ export default function App() {
   const calendarLeadingDays = (new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1).getDay() + 6) % 7;
   const calendarCells = [...Array(calendarLeadingDays).fill(null), ...calendarDays];
   const sunnahDays = useMemo(() => getSunnahFasts(calendarDays), [calendarDays]);
+  void sunnahDays;
   const ramadanDaysAway = nextRamadan
     ? Math.max(0, Math.ceil((new Date(nextRamadan.date.getFullYear(), nextRamadan.date.getMonth(), nextRamadan.date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000))
     : null;
-  const monthLabel = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(calendarMonth);
+  const monthLabel = { label: new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(calendarMonth), yearMonth: String(calendarMonth.getFullYear()) + "-" + String(calendarMonth.getMonth()+1).padStart(2,"0") };
+  const officialHolidays = getOfficialHolidays(calendarMonth.getFullYear()) ?? [];
+  const officialHolidayYearAvailable = getOfficialHolidays(calendarMonth.getFullYear()) !== null;
   const journalTodayKey = journalDateKey(now);
   const journalToday = journal.days[journalTodayKey] ?? emptyJournalDay();
   const journalWeekStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()-6);
@@ -366,20 +355,11 @@ export default function App() {
   }
 
   function incrementTasbih() {
-    const today = new Date().toLocaleDateString("en-CA");
     const nextCount = tasbih.count + 1;
     const reached = nextCount >= tasbih.target;
-    setTasbih(value => ({
-      ...value,
-      count: reached ? 0 : nextCount,
-      today: (value.date === today ? value.today : 0) + 1,
-      total: value.total + 1,
-      date: today,
-    }));
-    if (reached) {
-      setTasbihNotice(`Target ${tasbih.target} kali tercapai.`);
-      if ("vibrate" in navigator) navigator.vibrate?.([80, 50, 120]);
-    } else if ("vibrate" in navigator) navigator.vibrate?.(15);
+    setTasbih(value => ({ ...value, count: reached ? 0 : nextCount }));
+    if (reached) { setTasbihNotice("Target " + tasbih.target + " kali tercapai."); if ("vibrate" in navigator) navigator.vibrate?.([80, 50, 120]); }
+    else if ("vibrate" in navigator) navigator.vibrate?.(15);
   }
   function resetTasbihSession() {
     setTasbih(value => ({ ...value, count: 0 }));
@@ -520,8 +500,7 @@ export default function App() {
   };
   const kalenderTabProps: KalenderTabProps = {
     monthLabel, setCalendarMonth, calendarLoading, calendarError,
-    calendarCells, localizeHoliday, hijriMonths: HIJRI_MONTHS_ID, ramadanDaysAway,
-    nextRamadan, timings, sunnahDays,
+    calendarCells, officialHolidays, officialHolidayYearAvailable,
   };
   const panduanTabProps: PanduanTabProps = {
     visibleDuas, duaSearch, setDuaSearch, showDuaFavorites, setShowDuaFavorites,
@@ -531,9 +510,9 @@ export default function App() {
 
   return <main className="min-h-screen px-4 py-6 pb-28 sm:px-8 sm:pb-8"><div className="mx-auto max-w-6xl">
     <header className="app-header flex items-center justify-between gap-4">
-      <a className="flex items-center gap-3" href="./" aria-label="Beranda">
+      <a className="flex items-center gap-3" href="./" aria-label="Lentera Istiqamah">
         <div className="brand-mark"><MoonStar size={21}/></div>
-        <div><p className="text-sm font-semibold tracking-wide text-[#17382d]">JADWAL IBADAH</p><p className="text-xs text-[#718077]">Ruang ibadah keluarga</p></div>
+        <div><p className="text-sm font-semibold tracking-wide text-[#17382d]">LENTERA ISTIQAMAH</p><p className="text-xs text-[#718077]">Teman ibadah harian</p></div>
       </a>
       <div className="flex items-center gap-2">{installPrompt && <button className="install-button" onClick={()=>void installApp()}><Download size={15}/> Pasang</button>}<button className="icon-button" aria-label="Pengaturan" onClick={()=>setSettingsOpen(true)}><Settings2 size={19}/></button></div>
     </header>
@@ -541,9 +520,11 @@ export default function App() {
     <nav className="app-nav" aria-label="Menu utama" role="tablist">
       {([
         { id: "beranda", label: "Jadwal", Icon: Clock3 },
-        { id: "ibadah", label: "Ibadah", Icon: Heart },
+        { id: "ibadah", label: "Dzikir", Icon: Heart },
         { id: "kalender", label: "Kalender", Icon: CalendarDays },
-        { id: "panduan", label: "Doa", Icon: BookOpen },
+        { id: "quran", label: "Baca Al-Qur'an", Icon: BookOpen },
+        { id: "panduan", label: "Doa", Icon: MoonStar },
+        { id: "dunia", label: "Dunia", Icon: Globe2 },
       ] as const).map(({ id, label, Icon }) => (
         <button key={id} type="button" role="tab" aria-selected={activeTab === id} className={`app-nav-item ${activeTab === id ? "active" : ""}`} onClick={() => setActiveTab(id)}>
           <Icon size={18} strokeWidth={activeTab === id ? 2.3 : 1.9}/>
@@ -566,10 +547,14 @@ export default function App() {
 
 
 
+    {activeTab === "quran" && <Phase3ContentPanel mode="quran" />}
+
     {activeTab === "panduan" && <PanduanTab {...panduanTabProps} />}
 
+    {activeTab === "dunia" && <WorldPrayerTab />}
+
     <footer className="mt-8 flex flex-col justify-between gap-2 border-t border-[#e6e9e4] py-6 text-xs text-[#929c94] sm:flex-row">
-      <span>Jadwal Ibadah · Untuk penggunaan pribadi dan keluarga</span>
+      <span>Lentera Istiqamah</span>
       <span>Perhitungan AlAdhan · Kemenag Indonesia (Metode 20)</span>
     </footer>
   </div>
