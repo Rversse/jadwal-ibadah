@@ -1,5 +1,6 @@
 import { Check, Plus, RotateCcw } from "lucide-react";
 import type { IbadahTabProps } from "./types";
+import Phase2WorshipPanel from "../Phase2WorshipPanel";
 
 export default function IbadahTab({
   journalWeekPrayerCount, journalMonthPrayerCount, journalMonthCharity, date,
@@ -9,10 +10,11 @@ export default function IbadahTab({
   todayRamadanRecord, updateRamadanToday, quranPagesInput, setQuranPagesInput,
   addQuranPages, remindersEnabled, notificationPermission, ramadanNotice,
   tasbih, setTasbih, tasbihNotice, setTasbihNotice, zikrOptions,
-  resetTasbihSession, incrementTasbih,
+  resetTasbihSession, incrementTasbih, coordinates, calendarDays, now, requestNotification,
 }: IbadahTabProps) {
   return (
     <>
+      <Phase2WorshipPanel coordinates={coordinates} calendarDays={calendarDays} now={now} remindersEnabled={remindersEnabled} notificationPermission={notificationPermission} requestNotification={requestNotification}/>
 
     <section className="mt-5">
       <article className="journal-panel">
