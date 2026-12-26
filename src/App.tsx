@@ -1,14 +1,26 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Bell, BellRing, CalendarDays, Clock3, Compass, MapPin, MoonStar, Settings2, Sun,
-  X, LoaderCircle, LocateFixed, Download, ChevronLeft, ChevronRight, Plus, RotateCcw, Check, Search, Heart, Copy, BookOpen,
+  CalendarDays, Clock3, Heart, BookOpen, MoonStar, Settings2, Sun,
+  X, LoaderCircle, LocateFixed, Download,
 } from "lucide-react";
 import {
   getProvinces, getRegencies, getDistricts, getVillages, reverseGeocode,
   loadLocation, saveLocation,
   type Coordinates, type PrayerLocation, type Region,
 } from "./services/locationService";
-import { addMinutes, fetchPrayerTimes, formatCountdown, minutesUntil, type PrayerDay } from "./services/prayerApi";
+import { addMinutes, formatCountdown, minutesUntil, type PrayerDay } from "./services/prayerApi";
+import { usePrayerSchedule } from "./hooks/usePrayerSchedule";
+import { useThemePreference } from "./hooks/useTheme";
+import OfflineBadge from "./components/OfflineBadge";
+import DataBackupPanel from "./components/DataBackupPanel";
+import ThemeToggle from "./components/ThemeToggle";
+import BerandaTab from "./components/tabs/BerandaTab";
+import IbadahTab from "./components/tabs/IbadahTab";
+import KalenderTab from "./components/tabs/KalenderTab";
+import PanduanTab from "./components/tabs/PanduanTab";
+import type {
+  BerandaTabProps, IbadahTabProps, KalenderTabProps, PanduanTabProps,
+} from "./components/tabs/types";
 import { fetchHijriMonth, findNextRamadan, type HijriCalendarDay } from "./services/hijriCalendar";
 
 type AppTab = "beranda" | "ibadah" | "kalender" | "panduan";
@@ -126,8 +138,6 @@ export default function App() {
   const [now, setNow] = useState(() => new Date());
   const [activeTab, setActiveTab] = useState<AppTab>("beranda");
   const [location, setLocation] = useState<PrayerLocation | null>(() => loadLocation());
-  const [prayerDay, setPrayerDay] = useState<PrayerDay | null>(null);
-  const [loadingPrayer, setLoadingPrayer] = useState(false);
   const [error, setError] = useState("");
   const [locationBusy, setLocationBusy] = useState(false);
   const [locationModal, setLocationModal] = useState(false);
@@ -171,31 +181,15 @@ export default function App() {
   const [settings, setSettings] = useState<PrayerSettings>(() => {
     try { const saved = localStorage.getItem("jadwal-ibadah-settings"); return saved ? { ...DEFAULT_SETTINGS, ...JSON.parse(saved) } : DEFAULT_SETTINGS; } catch { return DEFAULT_SETTINGS; }
   });
+  const [themePreference, setThemePreference] = useThemePreference();
+  const { prayerDay, loading: loadingPrayer, isOffline } = usePrayerSchedule(location, now, setError);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(new Date()), 1000);
     return () => window.clearInterval(timer);
   }, []);
 
-  useEffect(() => {
-    if (!location) { setPrayerDay(null); return; }
-    let active = true;
-    const load = async () => {
-      setLoadingPrayer(true);
-      setError("");
-      try {
-        const data = await fetchPrayerTimes(location);
-        if (active) setPrayerDay(data);
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Gagal mengambil jadwal salat.");
-      } finally {
-        if (active) setLoadingPrayer(false);
-      }
-    };
-    void load();
-    const refresh = window.setInterval(load, 30 * 60 * 1000);
-    return () => { active = false; window.clearInterval(refresh); };
-  }, [location?.latitude, location?.longitude]);
+
 
   useEffect(() => {
     if (!location) { setCalendarDays([]); setNextRamadan(null); return; }
@@ -266,7 +260,7 @@ export default function App() {
         if (event.at !== current) continue;
         const key = `jadwal-ibadah-notified-${now.toLocaleDateString("en-CA")}-${name}-${event.suffix}`;
         if (localStorage.getItem(key)) continue;
-        new Notification(event.title, { body: event.body, icon: `${import.meta.env.BASE_URL}pwa-192.svg`, tag: key });
+        new Notification(event.title, { body: event.body, icon: `${import.meta.env.BASE_URL}pwa-192.png`, tag: key });
         localStorage.setItem(key, "true");
       }
     }
@@ -504,6 +498,34 @@ export default function App() {
     } finally { setLocationBusy(false); }
   }
 
+
+  const berandaTabProps: BerandaTabProps = {
+    date, clock, location, locationBusy, detectLocation, openLocationPicker,
+    hijri, hijriMonths: HIJRI_MONTHS_ID, loadingPrayer, prayers, nextPrayer,
+    formatCountdown, sunrise, duha, timings, remindersEnabled, notificationPermission,
+    enableReminders, qiblaBearing, compassLabel,
+  };
+  const ibadahTabProps: IbadahTabProps = {
+    journalWeekPrayerCount, journalMonthPrayerCount, journalMonthCharity, date,
+    journalToday, journalPrayers: JOURNAL_PRAYERS, toggleJournalPrayer, charityInput,
+    setCharityInput, charityNoteInput, setCharityNoteInput, saveCharityEntry, journalMessage,
+    ramadanDaysCompleted, ramadanProgress, setRamadanProgress, quranProgressPercent,
+    todayRamadanRecord, updateRamadanToday, quranPagesInput, setQuranPagesInput,
+    addQuranPages, remindersEnabled, notificationPermission, ramadanNotice,
+    tasbih, setTasbih, tasbihNotice, setTasbihNotice, zikrOptions: ZIKR_OPTIONS,
+    resetTasbihSession, incrementTasbih,
+  };
+  const kalenderTabProps: KalenderTabProps = {
+    monthLabel, calendarMonth, setCalendarMonth, calendarLoading, calendarError,
+    calendarCells, localizeHoliday, hijriMonths: HIJRI_MONTHS_ID, ramadanDaysAway,
+    nextRamadan, timings,
+  };
+  const panduanTabProps: PanduanTabProps = {
+    visibleDuas, duaSearch, setDuaSearch, showDuaFavorites, setShowDuaFavorites,
+    duaFavorites, duaCategory, setDuaCategory, duaCategories: DUA_CATEGORIES,
+    setDuaFavoritesList: setDuaFavorites, copyDua, copiedDua,
+  };
+
   return <main className="min-h-screen px-4 py-6 pb-28 sm:px-8 sm:pb-8"><div className="mx-auto max-w-6xl">
     <header className="app-header flex items-center justify-between gap-4">
       <a className="flex items-center gap-3" href="./" aria-label="Beranda">
@@ -526,281 +548,22 @@ export default function App() {
         </button>
       ))}
     </nav>
+    <OfflineBadge visible={isOffline && Boolean(location)}/>
 
     {installMessage && <p className="mt-3 text-center text-xs text-[#68776e]">{installMessage}</p>}
     {error && <div className="mt-4 flex items-start justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"><span>{error}</span><button onClick={()=>setError("")} aria-label="Tutup pesan"><X size={16}/></button></div>}
 
-    {activeTab === "beranda" && <>
-    <section className="hero-panel mt-5 overflow-hidden rounded-[2rem] p-5 sm:mt-8 sm:p-8 lg:p-10">
-      <div className="relative z-10 grid gap-8 lg:grid-cols-[1.2fr_0.8fr] lg:items-end">
-        <div>
-          <p className="eyebrow"><CalendarDays size={14}/> {date}</p>
-          <h1 className="mt-4 max-w-xl text-3xl font-semibold leading-tight text-white sm:mt-5 sm:text-5xl">Waktu terbaik untuk <span className="text-[#d6bd83]">berhenti</span> sejenak.</h1>
-          <p className="mt-4 max-w-lg text-sm leading-7 text-white/65">Temukan waktu ibadah hari ini dan jaga rutinitas baik bersama keluarga.</p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <button className="primary-button" onClick={detectLocation} disabled={locationBusy}>
-              {locationBusy ? <LoaderCircle className="animate-spin" size={17}/> : <Compass size={17}/>} Gunakan lokasi GPS
-            </button>
-            <button className="secondary-button" onClick={openLocationPicker}><MapPin size={17}/> Pilih lokasi</button>
-          </div>
-          <p className="mt-4 flex items-center gap-2 text-xs text-white/65"><MapPin size={13}/> {location?.label ?? "Lokasi belum dipilih"}</p>
-        </div>
-        <div className="clock-card">
-          <div className="flex items-center gap-2 text-xs uppercase tracking-[0.2em] text-white/50"><Clock3 size={14}/> Waktu sekarang</div>
-          <p className="mt-3 font-mono text-4xl font-medium tracking-tight text-white sm:text-6xl">{clock}</p>
-          <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-4 text-sm"><span className="text-white/55">{Intl.DateTimeFormat().resolvedOptions().timeZone}</span><span className="text-[#d6bd83]">Waktu lokal</span></div>
-        </div>
-      </div>
-      <div className="hero-orb hero-orb-one"/><div className="hero-orb hero-orb-two"/>
-    </section>
+    {activeTab === "beranda" && <BerandaTab {...berandaTabProps} />}
 
-    <section className="mt-8">
-      <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
-        <div><p className="eyebrow-dark">JADWAL HARIAN</p><h2 className="mt-1 text-xl font-semibold text-[#182c25]">Waktu salat</h2>
-          {hijri && <p className="mt-1 text-xs text-[#849087]">{hijri.day} {HIJRI_MONTHS_ID[(hijri.month.number ?? 1) - 1]} {hijri.year} H · Metode Kemenag Indonesia</p>}
-        </div>
-        {loadingPrayer && <span className="flex items-center gap-2 text-xs text-[#849087]"><LoaderCircle size={14} className="animate-spin"/> Memuat jadwal</span>}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-        {prayers.map(({name,time,icon:Icon})=><article key={name} className={`prayer-card ${nextPrayer?.name === name ? "prayer-card-active" : ""}`}>
-          <div className="flex items-center justify-between"><span className="prayer-icon"><Icon size={18}/></span><span className="text-[10px] font-semibold uppercase tracking-wider text-[#9aa69e]">{nextPrayer?.name === name ? "Berikutnya" : "Jadwal"}</span></div>
-          <p className="mt-5 text-sm font-medium text-[#68776e]">{name}</p><p className="mt-1 font-mono text-3xl font-semibold text-[#1b3028]">{time}</p>
-        </article>)}
-      </div>
-      {!location && <p className="mt-3 text-xs text-[#849087]">Aktifkan GPS atau pilih lokasi untuk menampilkan jadwal salat.</p>}
-    </section>
+    {activeTab === "ibadah" && <IbadahTab {...ibadahTabProps} />}
 
-    <section className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr]">
-      <article className="next-card">
-        <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#9a865a]">SALAT BERIKUTNYA</p>
-        <div className="mt-2 flex items-end justify-between gap-4">
-          <div><p className="text-xl font-semibold text-[#1b3028]">{nextPrayer?.name ?? "Pilih lokasi"}</p><p className="mt-1 text-sm text-[#77847b]">{nextPrayer?.time ?? "Jadwal belum tersedia"}</p></div>
-          <p className="font-mono text-2xl font-semibold text-[#1b3028]">{nextPrayer ? formatCountdown(nextPrayer.seconds) : "--:--:--"}</p>
-        </div>
-      </article>
-      <article className="feature-card">
-        <span className="feature-icon"><Sun size={19}/></span>
-        <div className="grid flex-1 grid-cols-2 gap-4">
-          <div><p className="font-semibold text-[#1b3028]">Syuruq</p><p className="mt-1 font-mono text-xl text-[#1b3028]">{sunrise}</p></div>
-          <div><p className="font-semibold text-[#1b3028]">Duha</p><p className="mt-1 font-mono text-xl text-[#1b3028]">{duha}</p><p className="text-[10px] text-[#849087]">15 menit setelah Syuruq</p></div>
-        </div>
-      </article>
-      <article className="feature-card">
-        <span className="feature-icon"><MoonStar size={19}/></span>
-        <div className="grid flex-1 grid-cols-2 gap-4">
-          <div><p className="font-semibold text-[#1b3028]">Sepertiga malam pertama</p><p className="mt-1 font-mono text-xl text-[#1b3028]">{timings?.Firstthird ?? "--:--"}</p></div>
-          <div><p className="font-semibold text-[#1b3028]">Sepertiga malam terakhir</p><p className="mt-1 font-mono text-xl text-[#1b3028]">{timings?.Lastthird ?? "--:--"}</p></div>
-        </div>
-      </article>
-      <article className="feature-card">
-        <span className="feature-icon"><Bell size={19}/></span>
-        <div><p className="font-semibold text-[#1b3028]">Imsak</p><p className="mt-1 font-mono text-xl text-[#1b3028]">{timings?.Imsak ?? "--:--"}</p><p className="mt-1 text-xs text-[#77847b]">Informasi tambahan, terutama saat Ramadan.</p></div>
-      </article>
-    </section>
-
-    <section className="reminder-panel mt-5">
-      <div className="flex items-start gap-3"><span className="feature-icon"><BellRing size={19}/></span><div className="min-w-0 flex-1"><p className="font-semibold text-[#1b3028]">Pengingat waktu salat</p><p className="mt-1 text-sm text-[#77847b]">{remindersEnabled && notificationPermission === "granted" ? "Pengingat aktif saat aplikasi terbuka." : "Aktifkan notifikasi agar browser mengingatkan saat masuk waktu salat. Aplikasi harus tetap terbuka."}</p><button className="reminder-toggle mt-3" onClick={()=>void enableReminders()}>{remindersEnabled && notificationPermission === "granted" ? "Perbarui izin notifikasi" : "Aktifkan pengingat"}</button></div></div>
-    </section>
+    {activeTab === "kalender" && <KalenderTab {...kalenderTabProps} />}
 
 
 
-    </>}
-
-    {activeTab === "ibadah" && <>
-    <section className="mt-5">
-      <article className="journal-panel">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><p className="eyebrow-dark">JURNAL IBADAH</p><h2 className="mt-1 text-xl font-semibold text-[#1b3028]">Catatan ibadah harian</h2><p className="mt-1 text-sm text-[#77847b]">Pantau salat dan catat sedekah secara pribadi.</p></div>
-          <span className="journal-local"><Check size={13}/> Tersimpan di perangkat</span>
-        </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="journal-stat"><p className="text-xs text-[#849087]">Salat tercatat · 7 hari</p><p className="mt-2 font-mono text-3xl font-semibold text-[#1b3028]">{journalWeekPrayerCount}<span className="ml-1 text-sm font-normal text-[#849087]">/ 35</span></p></div>
-          <div className="journal-stat"><p className="text-xs text-[#849087]">Salat tercatat · bulan ini</p><p className="mt-2 font-mono text-3xl font-semibold text-[#1b3028]">{journalMonthPrayerCount}</p></div>
-          <div className="journal-stat"><p className="text-xs text-[#849087]">Sedekah · bulan ini</p><p className="mt-2 font-mono text-2xl font-semibold text-[#1b3028]">{journalMonthCharity.toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0})}</p></div>
-        </div>
-        <div className="mt-5 rounded-xl border border-[#e8ece5] bg-[#fafbf8] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-semibold text-[#1b3028]">Checklist salat hari ini</h3><span className="text-xs text-[#849087]">{date}</span></div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-5">
-            {JOURNAL_PRAYERS.map(name=><label key={name} className={`journal-prayer ${journalToday.prayers[name] ? "checked" : ""}`}><input type="checkbox" className="accent-[#1b3a2e]" checked={Boolean(journalToday.prayers[name])} onChange={event=>toggleJournalPrayer(name,event.target.checked)}/><span>{name}</span></label>)}
-          </div>
-          <p className="mt-3 text-[10px] leading-5 text-[#929c94]">Checklist ini hanya catatan pribadi, bukan penilaian atau pengingat bahwa ibadah seseorang sah atau tidak.</p>
-        </div>
-        <div className="mt-4 rounded-xl border border-[#e8ece5] p-4">
-          <h3 className="text-sm font-semibold text-[#1b3028]">Catatan sedekah</h3>
-          <p className="mt-1 text-xs text-[#849087]">Total tercatat hari ini: {journalToday.charityAmount.toLocaleString("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0})}</p>
-          <div className="mt-3 grid gap-2 sm:grid-cols-[1fr_1.5fr_auto]">
-            <input className="journal-input" type="number" min="0" max="999999999" value={charityInput} onChange={event=>setCharityInput(event.target.value)} placeholder="Nominal (Rp)" aria-label="Nominal sedekah"/>
-            <input className="journal-input" value={charityNoteInput} onChange={event=>setCharityNoteInput(event.target.value)} placeholder="Catatan (opsional)" aria-label="Catatan sedekah"/>
-            <button className="journal-save" onClick={saveCharityEntry}><Plus size={15}/> Simpan</button>
-          </div>
-          {journalToday.charityNote && <p className="mt-2 text-xs text-[#77847b]">Catatan terakhir: {journalToday.charityNote}</p>}
-        </div>
-        {journalMessage && <p className="mt-3 text-xs text-[#806d40]" role="status">{journalMessage}</p>}
-      </article>
-    </section>
-
-    <section className="mt-5">
-      <article className="ramadan-progress-panel">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><p className="eyebrow-dark">MODE RAMADAN</p><h2 className="mt-1 text-xl font-semibold text-[#1b3028]">Persiapan dan progres ibadah</h2><p className="mt-1 text-sm text-[#77847b]">Catat puasa dan tilawah harian. Data tersimpan di perangkat ini.</p></div>
-          <span className="ramadan-local"><Check size={13}/> Tersimpan lokal</span>
-        </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <div className="ramadan-stat"><p className="text-xs text-[#849087]">Hari berpuasa tercatat</p><p className="mt-2 font-mono text-3xl font-semibold text-[#1b3028]">{ramadanDaysCompleted}</p><p className="mt-1 text-[10px] text-[#929c94]">Hari yang ditandai selesai</p></div>
-          <div className="ramadan-stat"><p className="text-xs text-[#849087]">Total tilawah</p><p className="mt-2 font-mono text-3xl font-semibold text-[#1b3028]">{ramadanProgress.totalPages.toLocaleString("id-ID")}</p><p className="mt-1 text-[10px] text-[#929c94]">dari {ramadanProgress.pageTarget.toLocaleString("id-ID")} halaman</p></div>
-          <div className="ramadan-stat"><p className="text-xs text-[#849087]">Target khatam</p><p className="mt-2 font-mono text-3xl font-semibold text-[#1b3028]">{Math.round(quranProgressPercent)}%</p><p className="mt-1 text-[10px] text-[#929c94]">Progres menuju target</p></div>
-        </div>
-        <div className="mt-5 grid gap-4 lg:grid-cols-2">
-          <div className="rounded-xl border border-[#e8ece5] bg-[#fafbf8] p-4">
-            <h3 className="text-sm font-semibold text-[#1b3028]">Checklist puasa hari ini</h3>
-            <p className="mt-1 text-xs text-[#849087]">{date}</p>
-            <label className="mt-4 flex cursor-pointer items-center gap-3 rounded-xl border border-[#e2e8df] bg-white p-3 text-sm text-[#34483c]"><input type="checkbox" className="h-4 w-4 accent-[#1b3a2e]" checked={todayRamadanRecord.fasting} onChange={event=>updateRamadanToday({fasting:event.target.checked})}/> Saya telah menyelesaikan puasa hari ini</label>
-            <p className="mt-2 text-[10px] leading-5 text-[#929c94]">Checklist ini adalah catatan pribadi, bukan penentu sah atau tidaknya puasa.</p>
-          </div>
-          <div className="rounded-xl border border-[#e8ece5] bg-[#fafbf8] p-4">
-            <h3 className="text-sm font-semibold text-[#1b3028]">Catat tilawah Al-Qur'an</h3>
-            <p className="mt-1 text-xs text-[#849087]">Halaman yang dibaca hari ini: {todayRamadanRecord.quranPages}</p>
-            <div className="mt-3 flex gap-2"><input className="ramadan-pages-input" type="number" min="1" max="604" step="1" value={quranPagesInput} onChange={event=>setQuranPagesInput(event.target.value)} aria-label="Jumlah halaman Al-Qur'an"/><button className="ramadan-add-button" onClick={addQuranPages}><Plus size={15}/> Tambah</button></div>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#e9eee6]"><div className="h-full rounded-full bg-[#b49a60] transition-all" style={{width:`${quranProgressPercent}%`}}/></div>
-            <label className="mt-3 flex items-center justify-between gap-3 text-xs text-[#77847b]">Target halaman<select className="ramadan-target" value={ramadanProgress.pageTarget} onChange={event=>setRamadanProgress(value=>({...value,pageTarget:Number(event.target.value)}))}><option value={604}>604 halaman (1 kali khatam)</option><option value={302}>302 halaman</option><option value={150}>150 halaman</option></select></label>
-          </div>
-        </div>
-        <div className="mt-4 rounded-xl border border-[#e8ece5] p-4">
-          <div className="flex flex-wrap items-center justify-between gap-3"><div><h3 className="text-sm font-semibold text-[#1b3028]">Pengingat sahur dan berbuka</h3><p className="mt-1 text-xs text-[#849087]">Menggunakan jadwal imsak dan Magrib sesuai lokasi terpilih.</p></div><span className="text-xs text-[#929c94]">{remindersEnabled && notificationPermission==="granted" ? "Notifikasi tersedia" : "Aktifkan notifikasi waktu salat di atas"}</span></div>
-          <div className="mt-3 flex flex-wrap gap-4">
-            <label className="flex items-center gap-2 text-sm text-[#526257]"><input type="checkbox" className="accent-[#1b3a2e]" checked={ramadanProgress.sahurReminder} onChange={event=>setRamadanProgress(value=>({...value,sahurReminder:event.target.checked}))}/> Pengingat imsak</label>
-            <label className="flex items-center gap-2 text-sm text-[#526257]"><input type="checkbox" className="accent-[#1b3a2e]" checked={ramadanProgress.iftarReminder} onChange={event=>setRamadanProgress(value=>({...value,iftarReminder:event.target.checked}))}/> Pengingat berbuka</label>
-          </div>
-          <p className="mt-2 text-[10px] text-[#929c94]">Notifikasi berjalan saat aplikasi terbuka dan izin browser diberikan.</p>
-        </div>
-        {ramadanNotice && <p className="mt-3 text-xs text-[#806d40]" role="status">{ramadanNotice}</p>}
-      </article>
-    </section>
-
-    </>}
-
-    {activeTab === "kalender" && <>
-    <section className="mt-5 grid gap-3 lg:grid-cols-[1.2fr_0.8fr]">
-      <article className="feature-card calendar-card">
-        <div className="flex items-center justify-between gap-3">
-          <div><p className="eyebrow-dark">KALENDER HIJRIAH</p><h2 className="mt-1 text-lg font-semibold text-[#1b3028]">{monthLabel}</h2></div>
-          <div className="flex items-center gap-1">
-            <button className="modal-secondary !px-2 !py-2" aria-label="Bulan sebelumnya" onClick={()=>setCalendarMonth(value=>new Date(value.getFullYear(),value.getMonth()-1,1))}><ChevronLeft size={17}/></button>
-            <button className="modal-secondary !px-2 !py-2" aria-label="Bulan berikutnya" onClick={()=>setCalendarMonth(value=>new Date(value.getFullYear(),value.getMonth()+1,1))}><ChevronRight size={17}/></button>
-          </div>
-        </div>
-        <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-semibold text-[#929c94]">
-          {["Sen","Sel","Rab","Kam","Jum","Sab","Min"].map(day=><span key={day} className="py-2">{day}</span>)}
-        </div>
-        {calendarLoading && <p className="py-6 text-center text-sm text-[#849087]">Memuat kalender…</p>}
-        {calendarError && <p className="py-6 text-center text-sm text-red-600">{calendarError}</p>}
-        {!calendarLoading && !calendarError && <div className="grid grid-cols-7 gap-1">
-          {calendarCells.map((day,index)=>day ? <div key={day.gregorian.date} title={day.hijri.holidays?.map(localizeHoliday).join(", ") || undefined} className={`min-h-[58px] rounded-xl border p-1.5 text-center ${day.hijri.holidays?.length ? "border-red-200 bg-red-50/70" : day.hijri.month.number===9 ? "border-[#d6bd83] bg-[#f8f1df]" : "border-[#edf0eb] bg-white"}`}>
-            <p className={`text-sm font-semibold ${day.hijri.holidays?.length ? "text-red-600" : "text-[#1b3028]"}`}>{Number(day.gregorian.day)}</p>
-            <p className={`mt-1 text-[10px] ${day.hijri.holidays?.length ? "text-red-500" : day.hijri.month.number===9 ? "font-bold text-[#94783e]" : "text-[#849087]"}`}>{Number(day.hijri.day)} {HIJRI_MONTHS_ID[(day.hijri.month.number ?? 1) - 1].slice(0,3)}</p>
-            {day.hijri.holidays?.length ? <span className="block truncate text-[8px] font-semibold text-red-600">{localizeHoliday(day.hijri.holidays[0])}</span> : null}
-          </div> : <div key={`blank-${index}`} className="min-h-[58px]"/>)}
-        </div>}
-        <p className="mt-3 text-[10px] text-[#929c94]">Tanggal Hijriah mengikuti konversi kalender AlAdhan dan dapat berbeda dari penetapan resmi rukyat.</p>
-      </article>
-      <article className="feature-card ramadan-card">
-        <span className="feature-icon"><MoonStar size={19}/></span>
-        <p className="eyebrow-dark mt-3">RAMADAN</p>
-        {ramadanDaysAway !== null ? <>
-          <h2 className="mt-1 text-2xl font-semibold text-[#1b3028]">{ramadanDaysAway === 0 ? "Ramadan tiba" : `${ramadanDaysAway} hari lagi`}</h2>
-          <p className="mt-1 text-sm text-[#77847b]">{new Intl.DateTimeFormat("id-ID", { weekday:"long", day:"numeric", month:"long", year:"numeric" }).format(nextRamadan!.date)} · Perkiraan 1 Ramadan {nextRamadan!.hijriYear} H</p>
-        </> : <p className="mt-2 text-sm text-[#77847b]">Pilih lokasi untuk menghitung awal Ramadan berikutnya.</p>}
-        <div className="mt-5 grid grid-cols-2 gap-3 border-t border-[#edf0eb] pt-4">
-          <div><p className="text-xs text-[#849087]">Imsak hari ini</p><p className="mt-1 font-mono text-xl font-semibold text-[#1b3028]">{timings?.Imsak ?? "--:--"}</p></div>
-          <div><p className="text-xs text-[#849087]">Berbuka hari ini</p><p className="mt-1 font-mono text-xl font-semibold text-[#1b3028]">{timings?.Maghrib ?? "--:--"}</p></div>
-        </div>
-        <p className="mt-3 text-[10px] text-[#929c94]">Jadwal imsak dan berbuka mengikuti lokasi serta metode perhitungan yang dipilih.</p>
-      </article>
-    </section>
-
-    </>}
-
-    {activeTab === "beranda" && <>
-    <section className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr]">
-      <article className="feature-card qibla-card">
-        <span className="feature-icon"><Compass size={19}/></span>
-        <div className="min-w-0 flex-1">
-          <p className="eyebrow-dark">ARAH KIBLAT</p>
-          {location ? <><p className="mt-1 text-xl font-semibold text-[#1b3028]">{qiblaBearing(location).toFixed(1)}° · {compassLabel(qiblaBearing(location))}</p><p className="mt-1 text-xs text-[#77847b]">Arah dari utara sejati berdasarkan lokasi terpilih.</p></> : <p className="mt-1 text-sm text-[#77847b]">Pilih lokasi untuk menghitung arah kiblat.</p>}
-          <p className="mt-2 text-[10px] text-[#929c94]">Gunakan kompas perangkat untuk menyelaraskan arah utara. Panah menunjukkan arah kiblat relatif terhadap utara.</p>
-        </div>
-        <div className="qibla-dial" aria-label={location ? `Arah kiblat ${qiblaBearing(location).toFixed(1)} derajat dari utara` : "Arah kiblat belum tersedia"}><span className="qibla-north">U</span><span className="qibla-needle" style={{ transform: `rotate(${location ? qiblaBearing(location) : 0}deg)` }}><span/></span></div>
-      </article>
-    </section>
-
-    </>}
-
-    {activeTab === "ibadah" && <>
-    <section className="mt-5">
-      <article className="tasbih-panel">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><p className="eyebrow-dark">IBADAH HARIAN</p><h2 className="mt-1 text-xl font-semibold text-[#1b3028]">Tasbih digital</h2><p className="mt-1 text-sm text-[#77847b]">Hitung zikir dan jaga rutinitas harian.</p></div>
-          <span className="tasbih-saved"><Check size={13}/> Tersimpan di perangkat</span>
-        </div>
-        <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_0.8fr]">
-          <div className="rounded-2xl border border-[#e8ece5] bg-[#fafbf8] p-4 sm:p-6">
-            <label className="field-label">Pilih zikir<select value={tasbih.zikr} onChange={event=>{setTasbih(value=>({...value,zikr:event.target.value,count:0}));setTasbihNotice("");}}>{ZIKR_OPTIONS.map(item=><option key={item.value} value={item.value}>{item.value}</option>)}</select></label>
-            <p className="mt-2 text-xs text-[#849087]">{ZIKR_OPTIONS.find(item=>item.value===tasbih.zikr)?.meaning}</p>
-            <div className="mt-5 flex flex-wrap items-end justify-between gap-3">
-              <div><p className="eyebrow-dark">HITUNGAN SESI</p><p className="mt-1 font-mono text-5xl font-semibold tracking-tight text-[#1b3028] tabular-nums">{tasbih.count}</p></div>
-              <div className="text-right"><p className="text-xs text-[#849087]">Target</p><select aria-label="Target zikir" className="mt-1 rounded-lg border border-[#dfe5dc] bg-white px-3 py-2 text-sm font-semibold text-[#1b3028]" value={tasbih.target} onChange={event=>setTasbih(value=>({...value,target:Number(event.target.value)}))}><option value={33}>33 kali</option><option value={100}>100 kali</option><option value={1000}>1.000 kali</option></select></div>
-            </div>
-            <div className="mt-4 h-2 overflow-hidden rounded-full bg-[#e9eee6]"><div className="h-full rounded-full bg-[#b49a60] transition-all" style={{width:`${Math.min(100,tasbih.count/tasbih.target*100)}%`}}/></div>
-            <div className="mt-5 flex items-center gap-3">
-              <button className="tasbih-reset" onClick={resetTasbihSession} aria-label="Reset hitungan"><RotateCcw size={17}/></button>
-              <button className="tasbih-count-button" onClick={incrementTasbih} aria-label="Tambah satu hitungan zikir"><Plus size={24}/><span>Hitung</span></button>
-            </div>
-            <p className="mt-3 min-h-5 text-center text-xs text-[#8a968d]" aria-live="polite">{tasbihNotice || `${Math.max(0,tasbih.target-tasbih.count)} hitungan lagi menuju target.`}</p>
-          </div>
-          <div className="grid grid-cols-2 gap-3 content-start">
-            <div className="tasbih-stat"><p className="text-xs text-[#849087]">Hari ini</p><p className="mt-2 font-mono text-2xl font-semibold text-[#1b3028]">{tasbih.today.toLocaleString("id-ID")}</p><p className="mt-1 text-[10px] text-[#929c94]">zikir</p></div>
-            <div className="tasbih-stat"><p className="text-xs text-[#849087]">Total tersimpan</p><p className="mt-2 font-mono text-2xl font-semibold text-[#1b3028]">{tasbih.total.toLocaleString("id-ID")}</p><p className="mt-1 text-[10px] text-[#929c94]">zikir</p></div>
-            <div className="col-span-2 rounded-xl border border-[#e8ece5] bg-white p-4"><p className="text-sm font-semibold text-[#1b3028]">Catatan penggunaan</p><ul className="mt-2 space-y-2 text-xs leading-5 text-[#77847b]"><li>• Hitungan otomatis tersimpan di browser ini.</li><li>• Saat target tercapai, hitungan sesi kembali ke nol dan total tetap bertambah.</li><li>• Getaran bergantung pada dukungan perangkat.</li></ul></div>
-          </div>
-        </div>
-      </article>
-    </section>
 
 
-    </>}
-
-    {activeTab === "panduan" && <>
-    <section className="mt-5">
-      <article className="dua-panel">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div><p className="eyebrow-dark">PANDUAN IBADAH</p><h2 className="mt-1 text-xl font-semibold text-[#1b3028]">Doa & dzikir harian</h2><p className="mt-1 text-sm text-[#77847b]">Kumpulan bacaan Arab, latin, arti, dan sumber rujukan.</p></div>
-          <span className="dua-offline"><BookOpen size={14}/> Bisa dibuka offline</span>
-        </div>
-        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
-          <label className="dua-search"><Search size={16}/><input value={duaSearch} onChange={event=>setDuaSearch(event.target.value)} placeholder="Cari doa atau kata kunci…" aria-label="Cari doa"/></label>
-          <button className={`dua-filter-button ${showDuaFavorites ? "active" : ""}`} onClick={()=>setShowDuaFavorites(value=>!value)}><Heart size={15} fill={showDuaFavorites ? "currentColor" : "none"}/> Favorit ({duaFavorites.length})</button>
-        </div>
-        <div className="mt-4 flex flex-wrap gap-2">
-          {DUA_CATEGORIES.map(category=><button key={category} className={`dua-category ${duaCategory===category ? "active" : ""}`} onClick={()=>setDuaCategory(category)}>{category}</button>)}
-        </div>
-        <div className="mt-4 grid gap-3">
-          {visibleDuas.map(item=><article className="dua-item" key={item.id}>
-            <div className="flex items-start justify-between gap-3">
-              <div><span className="dua-tag">{item.category}</span><h3 className="mt-2 text-base font-semibold text-[#1b3028]">{item.title}</h3></div>
-              <button className={`dua-favorite ${duaFavorites.includes(item.id) ? "active" : ""}`} onClick={()=>setDuaFavorites(value=>value.includes(item.id) ? value.filter(id=>id!==item.id) : [...value,item.id])} aria-label={duaFavorites.includes(item.id) ? "Hapus dari favorit" : "Tambah ke favorit"}><Heart size={17} fill={duaFavorites.includes(item.id) ? "currentColor" : "none"}/></button>
-            </div>
-            <p className="dua-arabic mt-4" lang="ar" dir="rtl">{item.arabic}</p>
-            <div className="mt-4"><p className="text-[10px] font-bold tracking-[.15em] text-[#9a865a]">LATIN</p><p className="mt-1 text-sm leading-7 text-[#34483c]">{item.latin}</p></div>
-            <div className="mt-3"><p className="text-[10px] font-bold tracking-[.15em] text-[#9a865a]">ARTI</p><p className="mt-1 text-sm leading-6 text-[#77847b]">{item.meaning}</p></div>
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-[#edf0eb] pt-3"><span className="text-xs text-[#849087]">Sumber: {item.source}</span><button className="dua-copy" onClick={()=>void copyDua(item)}><Copy size={14}/>{copiedDua===item.id ? "Tersalin" : "Salin doa"}</button></div>
-          </article>)}
-          {visibleDuas.length===0 && <div className="rounded-xl border border-dashed border-[#dfe5dc] px-4 py-8 text-center text-sm text-[#849087]">Doa tidak ditemukan. Coba kata kunci atau kategori lain.</div>}
-        </div>
-        <p className="mt-4 text-[11px] leading-5 text-[#929c94]">Konten awal disusun dari ayat Al-Qur'an dan hadis yang dicantumkan pada tiap bacaan. Ejaan latin dapat memiliki variasi transliterasi.</p>
-      </article>
-    </section>
-
-    </>}
+    {activeTab === "panduan" && <PanduanTab {...panduanTabProps} />}
 
     <footer className="mt-8 flex flex-col justify-between gap-2 border-t border-[#e6e9e4] py-6 text-xs text-[#929c94] sm:flex-row">
       <span>Jadwal Ibadah · Untuk penggunaan pribadi dan keluarga</span>
@@ -811,6 +574,8 @@ export default function App() {
   {settingsOpen && <div className="modal-backdrop" role="presentation" onMouseDown={event=>{if(event.target===event.currentTarget)setSettingsOpen(false);}}>
     <section className="location-modal" role="dialog" aria-modal="true" aria-labelledby="settings-title">
       <div className="flex items-start justify-between gap-4"><div><p className="eyebrow-dark">PREFERENSI APLIKASI</p><h2 id="settings-title" className="mt-1 text-xl font-semibold text-[#182c25]">Pengaturan jadwal</h2><p className="mt-1 text-sm text-[#77847b]">Metode perhitungan mengikuti Kemenag Indonesia.</p></div><button className="modal-close" onClick={()=>setSettingsOpen(false)} aria-label="Tutup"><X size={18}/></button></div>
+      <ThemeToggle preference={themePreference} onChange={setThemePreference}/>
+      <div className="mt-4"><DataBackupPanel/></div>
       <div className="mt-5 rounded-xl border border-[#e6e9e4] bg-[#f8f9f5] p-3"><p className="text-sm font-semibold text-[#1b3028]">Metode perhitungan</p><p className="mt-1 text-sm text-[#77847b]">Kemenag Indonesia · AlAdhan Method 20</p><p className="mt-1 text-xs text-[#929c94]">Zona waktu mengikuti pengaturan perangkat secara otomatis.</p></div>
       <div className="mt-5"><p className="text-sm font-semibold text-[#1b3028]">Koreksi waktu salat</p><p className="mt-1 text-xs text-[#849087]">Penyesuaian menit diterapkan pada jadwal dan countdown.</p>
         <div className="mt-3 grid grid-cols-2 gap-3">
