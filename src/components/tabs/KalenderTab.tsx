@@ -3,7 +3,7 @@ import type { KalenderTabProps } from "./types";
 
 export default function KalenderTab({
   monthLabel, setCalendarMonth, calendarLoading, calendarError,
-  calendarCells, localizeHoliday, hijriMonths, ramadanDaysAway, nextRamadan, timings,
+  calendarCells, localizeHoliday, hijriMonths, ramadanDaysAway, nextRamadan, timings, sunnahDays,
 }: KalenderTabProps) {
   return (
     <>
@@ -23,10 +23,11 @@ export default function KalenderTab({
         {calendarLoading && <p className="py-6 text-center text-sm text-[#849087]">Memuat kalender…</p>}
         {calendarError && <p className="py-6 text-center text-sm text-red-600">{calendarError}</p>}
         {!calendarLoading && !calendarError && <div className="grid grid-cols-7 gap-1">
-          {calendarCells.map((day,index)=>day ? <div key={day.gregorian.date} title={day.hijri.holidays?.map(localizeHoliday).join(", ") || undefined} className={`min-h-[58px] rounded-xl border p-1.5 text-center ${day.hijri.holidays?.length ? "border-red-200 bg-red-50/70" : day.hijri.month.number===9 ? "border-[#d6bd83] bg-[#f8f1df]" : "border-[#edf0eb] bg-white"}`}>
+          {calendarCells.map((day,index)=>day ? <div key={day.gregorian.date} title={[...(day.hijri.holidays?.map(localizeHoliday)??[]),...sunnahDays.filter(item=>item.date===day.gregorian.date.split("-").reverse().join("-")).map(item=>item.title)].join(", ") || undefined} className={`min-h-[58px] rounded-xl border p-1.5 text-center ${day.hijri.holidays?.length ? "border-red-200 bg-red-50/70" : day.hijri.month.number===9 ? "border-[#d6bd83] bg-[#f8f1df]" : "border-[#edf0eb] bg-white"}`}>
             <p className={`text-sm font-semibold ${day.hijri.holidays?.length ? "text-red-600" : "text-[#1b3028]"}`}>{Number(day.gregorian.day)}</p>
             <p className={`mt-1 text-[10px] ${day.hijri.holidays?.length ? "text-red-500" : day.hijri.month.number===9 ? "font-bold text-[#94783e]" : "text-[#849087]"}`}>{Number(day.hijri.day)} {hijriMonths[(day.hijri.month.number ?? 1) - 1].slice(0,3)}</p>
             {day.hijri.holidays?.length ? <span className="block truncate text-[8px] font-semibold text-red-600">{localizeHoliday(day.hijri.holidays[0])}</span> : null}
+            {sunnahDays.filter(item=>item.date===day.gregorian.date.split("-").reverse().join("-")).length>0&&<span className="block truncate text-[8px] font-semibold text-emerald-700">Puasa sunnah</span>}
           </div> : <div key={`blank-${index}`} className="min-h-[58px]"/>)}
         </div>}
         <p className="mt-3 text-[10px] text-[#929c94]">Tanggal Hijriah mengikuti konversi kalender AlAdhan dan dapat berbeda dari penetapan resmi rukyat.</p>

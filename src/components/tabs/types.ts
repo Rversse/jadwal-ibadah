@@ -3,6 +3,7 @@ import type { LucideIcon } from "lucide-react";
 import type { Coordinates, PrayerLocation } from "../../services/locationService";
 import type { PrayerDay, PrayerTimings } from "../../services/prayerApi";
 import type { HijriCalendarDay } from "../../services/hijriCalendar";
+import type { SunnahFast } from "../../services/sunnahFasting";
 
 export type PrayerCardItem = { name: string; time: string; icon: LucideIcon; key: string };
 export type NextPrayerCardItem = PrayerCardItem & { seconds: number };
@@ -84,6 +85,10 @@ export type IbadahTabProps = {
   zikrOptions: Array<{ value: string; meaning: string }>;
   resetTasbihSession: () => void;
   incrementTasbih: () => void;
+  coordinates: Coordinates | null;
+  calendarDays: HijriCalendarDay[];
+  now: Date;
+  requestNotification: () => Promise<void>;
 };
 
 export type KalenderTabProps = {
@@ -97,6 +102,7 @@ export type KalenderTabProps = {
   ramadanDaysAway: number | null;
   nextRamadan: { date: Date; hijriYear: string } | null;
   timings: PrayerTimings | undefined;
+  sunnahDays: SunnahFast[];
 };
 
 export type PanduanTabProps = {

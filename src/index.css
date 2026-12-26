@@ -258,3 +258,36 @@ button{cursor:pointer;touch-action:manipulation}
 :root[data-theme="dark"] [class*="bg-[#fafbf8]"],
 :root[data-theme="dark"] [class*="bg-[#f8f9f5]"]{background-color:#202f26}
 :root[data-theme="dark"] [class*="accent-[#1b3a2e]"]{accent-color:#8db596}
+
+
+/* Phase 2: worship tracker, Sunnah fasting, dzikir, and Qibla compass. */
+.phase2-stack{display:grid;gap:14px;margin-top:18px}
+.phase2-card{padding:18px;border:1px solid #e5e9e2;border-radius:18px;background:#fff;color:#1b3028;box-shadow:0 8px 24px #203a2a08}
+.phase2-eyebrow{margin-bottom:5px;color:#9b895f;font-size:10px;font-weight:700;letter-spacing:.16em}
+.phase2-counter{padding:6px 10px;border-radius:999px;background:#edf3eb;color:#315b3c;font-size:11px;font-weight:700}
+.phase2-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:15px}
+.phase2-stats>div{display:grid;gap:5px;padding:12px;border:1px solid #e8ece5;border-radius:12px;background:#fafbf8}
+.phase2-stats span{color:#849087;font-size:11px}
+.phase2-stats strong{font-size:20px;font-variant-numeric:tabular-nums}
+.phase2-prayer{display:grid;grid-template-columns:1fr minmax(140px,1fr);align-items:center;gap:10px;padding:11px 12px;border:1px solid #e8ece5;border-radius:12px}
+.phase2-prayer strong{font-size:13px}
+.phase2-prayer select,.phase2-label select{width:100%;min-width:0;padding:9px 10px;border:1px solid #dfe5dc;border-radius:9px;background:#fafbf8;color:#1b3028;font-size:12px}
+.phase2-label{display:grid;gap:7px;color:#66756b;font-size:12px}
+.phase2-secondary,.phase2-primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:9px 12px;border:1px solid #dfe5dc;border-radius:10px;background:#fafbf8;color:#34483c;font-size:12px;font-weight:600}
+.phase2-primary{border-color:#244b37;background:#244b37;color:white}
+.phase2-sunnah{display:flex;flex-direction:column;gap:3px;padding:11px 12px;border:1px solid #dce9dc;border-radius:11px;background:#f5faf4}
+.phase2-sunnah strong{font-size:13px;color:#315b3c}
+.phase2-sunnah span{font-size:11px;color:#748277}
+.phase2-arabic{font-family:"Noto Naskh Arabic","Amiri",serif;font-size:27px;line-height:1.9;color:#1b3028}
+.qibla-compass{position:relative;display:grid;width:116px;height:116px;place-items:center;border:5px solid #e5e9e2;border-radius:50%;background:radial-gradient(circle,#fafbf8 0 55%,#e9eee7 56% 100%)}
+.qibla-compass-n{position:absolute;top:6px;font-size:11px;font-weight:800;color:#a24c42}
+.qibla-compass-needle{position:absolute;top:50%;left:50%;width:3px;height:42px;transform-origin:50% 50%;border-radius:4px;background:linear-gradient(to bottom,#b14e43 0 50%,#315b3c 50% 100%)}
+.qibla-compass-center{z-index:1;width:10px;height:10px;border-radius:50%;background:#d1b777;border:2px solid white}
+:root[data-theme="dark"] .phase2-card{border-color:#33483a;background:#1a2921;color:#e5eee7}
+:root[data-theme="dark"] .phase2-stats>div,:root[data-theme="dark"] .phase2-prayer,:root[data-theme="dark"] .phase2-compass{border-color:#354b3c;background:#202f26}
+:root[data-theme="dark"] .phase2-prayer select,:root[data-theme="dark"] .phase2-label select,:root[data-theme="dark"] .phase2-secondary{border-color:#405647;background:#15231b;color:#e0e9e2}
+:root[data-theme="dark"] .phase2-sunnah{border-color:#38533d;background:#203328}
+:root[data-theme="dark"] .phase2-sunnah strong{color:#c6e0c8}
+:root[data-theme="dark"] .phase2-arabic{color:#e5eee7}
+:root[data-theme="dark"] .qibla-compass{border-color:#405647;background:radial-gradient(circle,#24352b 0 55%,#18271e 56% 100%)}
+@media(max-width:480px){.phase2-card{padding:14px}.phase2-stats{gap:6px}.phase2-stats>div{padding:9px}.phase2-stats strong{font-size:17px}.phase2-prayer{grid-template-columns:1fr;gap:7px}}
