@@ -7,7 +7,8 @@ import { getSunnahFasts } from "../services/sunnahFasting";
 type Props={coordinates:Coordinates|null;calendarDays:HijriCalendarDay[];now:Date;remindersEnabled:boolean;notificationPermission:NotificationPermission;requestNotification:()=>Promise<void>};
 const QADHA_KEY="jadwal-ibadah-qadha-fasts";
 function bearing(c:Coordinates){const r=(n:number)=>n*Math.PI/180;const a=r(c.latitude),b=r(21.4225),d=r(39.8262-c.longitude);return(Math.atan2(Math.sin(d)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(d))*180/Math.PI+360)%360;}
-export default function Phase2WorshipPanel({coordinates,calendarDays,now,remindersEnabled,notificationPermission,requestNotification}:Props){
+export default function Phase2WorshipPanel(props:Props){
+  const {coordinates,calendarDays,now}=props;
   const [qadha,setQadha]=useState(()=>{try{const n=Number(localStorage.getItem(QADHA_KEY));return Number.isInteger(n)&&n>=0?n:0;}catch{return 0;}});
   const today=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,"0")}-${String(now.getDate()).padStart(2,"0")}`;
   const sunnah=useMemo(()=>getSunnahFasts(calendarDays),[calendarDays]);
