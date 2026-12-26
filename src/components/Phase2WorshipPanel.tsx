@@ -122,6 +122,21 @@ export default function Phase2WorshipPanel({coordinates,calendarDays,now,reminde
   const monthCount=useMemo(()=>Object.entries(tracker.days).filter(([date])=>date.startsWith(today.slice(0,7))).reduce((sum,[,record])=>sum+Object.keys(record).length,0),[tracker,today]);
   const streak=getStreak(tracker.days,today);
 
+  const monthlyEntries=Object.entries(tracker.days).filter(([date])=>date.startsWith(today.slice(0,7)));
+  const monthlyStatusCounts=monthlyEntries.reduce((counts,[,record])=>{Object.values(record).forEach(status=>{counts[status]=(counts[status]??0)+1;});return counts;},{ } as Record<PrayerStatus,number>);
+  const weeklyDays=Array.from({length:7},(_,index)=>{const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6+index);const key=todayKey(date);const record=tracker.days[key]??{};return {key,label:new Intl.DateTimeFormat("id-ID",{weekday:"short"}).format(date),count:Object.keys(record).length,ontime:Object.values(record).filter(status=>status==="tepat waktu").length};});
+  const weeklyTotal=weeklyDays.reduce((sum,day)=>sum+day.count,0);
+  const weeklyOnTime=weeklyDays.reduce((sum,day)=>sum+day.ontime,0);
+  const monthlyTotal=monthlyEntries.reduce((sum,[,record])=>sum+Object.keys(record).length,0);
+  const monthlyOnTime=monthlyStatusCounts["tepat waktu"]??0;
+  const monthlyLate=monthlyStatusCounts["terlambat"]??0;
+  const monthlyQadha=monthlyStatusCounts.qadha??0;
+  const journalDays=(()=>{try{const raw=localStorage.getItem("jadwal-ibadah-family-journal");const parsed=raw?JSON.parse(raw) as {days?:Record<string,{prayers?:Record<string,boolean>}>}:{};return parsed.days??{};}catch{return {};}})();
+  const journalMonthCount=Object.entries(journalDays).filter(([date])=>date.startsWith(today.slice(0,7))).reduce((sum,[,day])=>sum+Object.values(day.prayers??{}).filter(Boolean).length,0);
+  const ramadanDays=(()=>{try{const raw=localStorage.getItem("jadwal-ibadah-ramadan-progress");const parsed=raw?JSON.parse(raw) as {days?:Record<string,{fasting?:boolean}>}:{};return Object.entries(parsed.days??{}).filter(([date,day])=>date.startsWith(today.slice(0,7))&&day.fasting).length;}catch{return 0;}})();
+  const dzikirTotal=Object.values(zikrCount).reduce((sum,value)=>sum+(Number.isFinite(value)?Math.max(0,value):0),0);
+  const recentActivity=Array.from({length:7},(_,index)=>{const date=new Date(now.getFullYear(),now.getMonth(),now.getDate()-index);const key=todayKey(date);return {key,label:new Intl.DateTimeFormat("id-ID",{weekday:"long",day:"numeric",month:"short"}).format(date),record:tracker.days[key]??{}};});
+
   useEffect(()=>{try{localStorage.setItem(KEY,JSON.stringify(tracker));}catch{/* keep session state if storage is unavailable */}},[tracker]);
   useEffect(()=>{try{localStorage.setItem(QADHA_KEY,String(qadha));}catch{/* keep session state */}},[qadha]);
   useEffect(()=>{try{localStorage.setItem("jadwal-ibadah-dzikir-count",JSON.stringify(zikrCount));}catch{/* keep session state */}},[zikrCount]);
@@ -203,6 +218,36 @@ export default function Phase2WorshipPanel({coordinates,calendarDays,now,reminde
       <p className="mt-3 text-xs text-slate-500">Dzikir yang ditampilkan merupakan bacaan umum; untuk susunan lengkap pagi, petang, dan sesudah salat, rujuk sumber hadis yang tepercaya.</p>
     </section>
 
+
+    <section className="phase2-card">
+      <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="phase2-eyebrow">FASE 3</p><h2 className="text-lg font-semibold">Statistik dan evaluasi ibadah</h2><p className="text-xs text-slate-500">Ringkasan otomatis dari catatan yang tersimpan di perangkat ini.</p></div><span className="phase2-counter">{streak} hari streak</span></div>
+      <div className="phase2-stats">
+        <div><span>Salat tercatat · 7 hari</span><strong>{weeklyTotal}/35</strong></div>
+        <div><span>Tepat waktu · 7 hari</span><strong>{weeklyOnTime}</strong></div>
+        <div><span>Salat bulan ini</span><strong>{monthlyTotal}</strong></div>
+      </div>
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="phase3-chart">
+          <div className="flex items-center justify-between gap-2"><strong className="text-sm">Konsistensi 7 hari</strong><span className="text-xs text-slate-500">{Math.round(weeklyTotal/35*100)}%</span></div>
+          <div className="phase3-bars" role="img" aria-label="Jumlah salat tercatat selama tujuh hari terakhir">
+            {weeklyDays.map(day=><div className="phase3-bar-column" key={day.key}><div className="phase3-bar-track"><span style={{height:`${day.count/5*100}%`}}/></div><small>{day.label}</small><b>{day.count}</b></div>)}
+          </div>
+        </div>
+        <div className="phase3-chart">
+          <strong className="text-sm">Evaluasi bulan berjalan</strong>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+            <div><b className="block text-xl">{monthlyOnTime}</b><small>Tepat waktu</small></div>
+            <div><b className="block text-xl">{monthlyLate}</b><small>Terlambat</small></div>
+            <div><b className="block text-xl">{monthlyQadha}</b><small>Qadha</small></div>
+          </div>
+          <p className="mt-3 text-xs text-slate-500">Jurnal salat: {journalMonthCount} catatan · Puasa Ramadan: {ramadanDays} hari · Hitungan dzikir tersimpan: {dzikirTotal.toLocaleString("id-ID")}</p>
+        </div>
+      </div>
+      <div className="mt-4"><strong className="text-sm">Riwayat salat · 7 hari terakhir</strong><div className="mt-2 grid gap-2 sm:grid-cols-2">
+        {recentActivity.map(day=><div className="phase3-activity" key={day.key}><span className="text-xs font-semibold">{day.label}</span><span className="text-xs text-slate-500">{PRAYERS.filter(prayer=>day.record[prayer.key]).length}/5 tercatat</span><div className="flex flex-wrap gap-1">{PRAYERS.map(prayer=><span key={prayer.key} className={`phase3-dot ${day.record[prayer.key]??"empty"}`} title={`${prayer.label}: ${day.record[prayer.key]??"Belum ditandai"}`}>{prayer.label.slice(0,1)}</span>)}</div></div>)}
+      </div></div>
+      <p className="mt-3 text-[11px] text-slate-500">Statistik menggunakan data tracker fase 2. Data jurnal dan Ramadan ditampilkan sebagai ringkasan terpisah; catatan yang belum pernah diisi tidak dihitung. Persentase adalah proporsi salat yang ditandai dari 35 kesempatan dalam tujuh hari.</p>
+    </section>
     <CompassPanel coordinates={coordinates}/>
   </div>;
 }
