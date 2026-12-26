@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { RotateCcw } from "lucide-react";
 import type { IbadahTabProps } from "./types";
 import Phase2WorshipPanel from "../Phase2WorshipPanel";
