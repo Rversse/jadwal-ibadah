@@ -3,7 +3,6 @@ import type { LucideIcon } from "lucide-react";
 import type { Coordinates, PrayerLocation } from "../../services/locationService";
 import type { PrayerDay, PrayerTimings } from "../../services/prayerApi";
 import type { HijriCalendarDay } from "../../services/hijriCalendar";
-import type { Coordinates } from "../../services/locationService";
 import type { SunnahFast } from "../../services/sunnahFasting";
 
 export type PrayerCardItem = { name: string; time: string; icon: LucideIcon; key: string };
