@@ -24,7 +24,9 @@ function validateKnownEntry(key: string, raw: string): boolean {
   try { value = JSON.parse(raw); } catch { return false; }
 
   if (key === "jadwal-ibadah-location") {
-    return isRecord(value) && finiteNumber(value.latitude) && finiteNumber(value.longitude) &&
+    return isRecord(value) &&
+      finiteNumber(value.latitude) && value.latitude >= -90 && value.latitude <= 90 &&
+      finiteNumber(value.longitude) && value.longitude >= -180 && value.longitude <= 180 &&
       typeof value.label === "string" && (value.source === "gps" || value.source === "manual");
   }
   if (key === "jadwal-ibadah-settings") {
@@ -39,23 +41,44 @@ function validateKnownEntry(key: string, raw: string): boolean {
   if (key === "jadwal-ibadah-doa-favorites") {
     return Array.isArray(value) && value.every(item => typeof item === "string");
   }
-  if (key === "jadwal-ibadah-family-journal") return isRecord(value) && isRecord(value.days);
+  if (key === "jadwal-ibadah-family-journal") {
+    if (!isRecord(value) || !isRecord(value.days)) return false;
+    return Object.entries(value.days).every(([date, day]) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(date) && isRecord(day) &&
+      isRecord(day.prayers) && Object.values(day.prayers).every(item => typeof item === "boolean") &&
+      finiteNumber(day.charityAmount) && day.charityAmount >= 0 &&
+      typeof day.charityNote === "string"
+    );
+  }
   if (key === "jadwal-ibadah-ramadan-progress") {
-    return isRecord(value) && isRecord(value.days) && finiteNumber(value.totalPages) &&
-      finiteNumber(value.pageTarget) && typeof value.sahurReminder === "boolean" &&
-      typeof value.iftarReminder === "boolean";
+    if (!isRecord(value) || !isRecord(value.days) ||
+        !finiteNumber(value.totalPages) || value.totalPages < 0 ||
+        !finiteNumber(value.pageTarget) || value.pageTarget <= 0 ||
+        typeof value.sahurReminder !== "boolean" || typeof value.iftarReminder !== "boolean") return false;
+    return Object.entries(value.days).every(([date, day]) =>
+      /^\d{4}-\d{2}-\d{2}$/.test(date) && isRecord(day) &&
+      typeof day.fasting === "boolean" && finiteNumber(day.quranPages) && day.quranPages >= 0
+    );
   }
   if (key === "jadwal-ibadah-prayer-cache") {
     if (!isRecord(value) || value.version !== 1 || !isRecord(value.locations)) return false;
+    const timingKeys = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha", "Imsak", "Firstthird", "Lastthird", "Midnight"];
     return Object.values(value.locations).every(location =>
-      isRecord(location) && Object.entries(location).every(([date, entry]) =>
-        /^\d{4}-\d{2}-\d{2}$/.test(date) && isRecord(entry) &&
-        finiteNumber(entry.savedAt) && isRecord(entry.data) && isRecord(entry.data.timings) &&
-        typeof entry.data.timings.Fajr === "string" && typeof entry.data.readable === "string"
-      )
+      isRecord(location) && Object.entries(location).every(([date, entry]) => {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isRecord(entry) ||
+            !finiteNumber(entry.savedAt) || !isRecord(entry.data) ||
+            !isRecord(entry.data.timings) || !isRecord(entry.data.hijri) ||
+            typeof entry.data.readable !== "string" ||
+            typeof entry.data.hijri.day !== "string" ||
+            typeof entry.data.hijri.year !== "string" ||
+            !isRecord(entry.data.hijri.month) ||
+            !finiteNumber(entry.data.hijri.month.number)) return false;
+        return timingKeys.every(name => typeof entry.data.timings[name] === "string");
+      })
     );
   }
-  // Forward-compatible: new jadwal-ibadah-* entries must still contain valid JSON.
+  // Unknown application keys stay forward-compatible: localStorage values are strings,
+  // while recognized keys above receive strict schema validation.
   return true;
 }
 
