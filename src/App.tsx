@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  CalendarDays, Clock3, Heart, BookOpen, MoonStar, Settings2, Sun, Globe2,
+  Clock3, Heart, BookOpen, MoonStar, Settings2, Sun, Globe2,
   X, LoaderCircle, LocateFixed, Download,
 } from "lucide-react";
 import {
@@ -16,7 +16,7 @@ import DataBackupPanel from "./components/DataBackupPanel";
 import ThemeToggle from "./components/ThemeToggle";
 import BerandaTab from "./components/tabs/BerandaTab";
 import IbadahTab from "./components/tabs/IbadahTab";
-import KalenderTab from "./components/tabs/KalenderTab";
+import PuasaTab from "./components/tabs/PuasaTab";
 import PanduanTab from "./components/tabs/PanduanTab";
 import WorldPrayerTab from "./components/tabs/WorldPrayerTab";
 import Phase3ContentPanel from "./components/Phase3ContentPanel";
@@ -26,7 +26,7 @@ import type {
 } from "./components/tabs/types";
 import { fetchHijriMonth, type HijriCalendarDay } from "./services/hijriCalendar";
 
-type AppTab = "beranda" | "ibadah" | "kalender" | "quran" | "panduan" | "dunia";
+type AppTab = "beranda" | "ibadah" | "puasa" | "quran" | "panduan" | "lainnya" | "dunia";
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
 type PrayerItem = { name: string; time: string; icon: typeof Sun; key: string };
 type PrayerSettings = { offsets: Record<string, number>; reminderMinutes: number };
@@ -450,11 +450,12 @@ export default function App() {
   }
 
 
+  const kalenderTabProps: KalenderTabProps = { monthLabel, setCalendarMonth, calendarLoading, calendarError, calendarCells, officialHolidays, officialHolidayYearAvailable };
   const berandaTabProps: BerandaTabProps = {
     date, clock, location, locationBusy, detectLocation, openLocationPicker,
     hijri, hijriMonths: HIJRI_MONTHS_ID, loadingPrayer, prayers, nextPrayer,
     formatCountdown, sunrise, duha, timings, remindersEnabled, notificationPermission,
-    enableReminders, qiblaBearing, compassLabel,
+    enableReminders, qiblaBearing, compassLabel, kalender: kalenderTabProps,
   };
   const ibadahTabProps: IbadahTabProps = {
     journalWeekPrayerCount, journalMonthPrayerCount, journalMonthCharity, date,
@@ -466,10 +467,6 @@ export default function App() {
     tasbih, setTasbih, tasbihNotice, setTasbihNotice, zikrOptions: ZIKR_OPTIONS,
     resetTasbihSession, incrementTasbih, coordinates: location, calendarDays, now,
     requestNotification: enableReminders,
-  };
-  const kalenderTabProps: KalenderTabProps = {
-    monthLabel, setCalendarMonth, calendarLoading, calendarError,
-    calendarCells, officialHolidays, officialHolidayYearAvailable,
   };
   const panduanTabProps: PanduanTabProps = {
     visibleDuas, duaSearch, setDuaSearch, showDuaFavorites, setShowDuaFavorites,
@@ -488,11 +485,12 @@ export default function App() {
 
     <nav className="app-nav" aria-label="Menu utama" role="tablist">
       {([
-        { id: "beranda", label: "Jadwal", Icon: Clock3 },
+        { id: "beranda", label: "Utama", Icon: Clock3 },
         { id: "ibadah", label: "Dzikir", Icon: Heart },
-        { id: "kalender", label: "Kalender", Icon: CalendarDays },
-        { id: "quran", label: "Baca Al-Qur'an", Icon: BookOpen },
+        { id: "puasa", label: "Puasa", Icon: CalendarDays },
+        { id: "quran", label: "Al-Qur'an", Icon: BookOpen },
         { id: "panduan", label: "Doa", Icon: MoonStar },
+        { id: "lainnya", label: "Lainnya", Icon: Settings2 },
         { id: "dunia", label: "Dunia", Icon: Globe2 },
       ] as const).map(({ id, label, Icon }) => (
         <button key={id} type="button" role="tab" aria-selected={activeTab === id} className={`app-nav-item ${activeTab === id ? "active" : ""}`} onClick={() => setActiveTab(id)}>
@@ -510,7 +508,7 @@ export default function App() {
 
     {activeTab === "ibadah" && <IbadahTab {...ibadahTabProps} />}
 
-    {activeTab === "kalender" && <KalenderTab {...kalenderTabProps} />}
+    {activeTab === "puasa" && <PuasaTab calendarDays={calendarDays} now={now} />}
 
 
 
@@ -519,6 +517,8 @@ export default function App() {
     {activeTab === "quran" && <Phase3ContentPanel mode="quran" />}
 
     {activeTab === "panduan" && <PanduanTab {...panduanTabProps} />}
+
+    {activeTab === "lainnya" && <Phase3ContentPanel mode="utilities" />}
 
     {activeTab === "dunia" && <WorldPrayerTab />}
 
