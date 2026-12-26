@@ -24,8 +24,7 @@ import { getOfficialHolidays } from "./services/officialHolidays";
 import type {
   BerandaTabProps, IbadahTabProps, KalenderTabProps, PanduanTabProps,
 } from "./components/tabs/types";
-import { fetchHijriMonth, findNextRamadan, type HijriCalendarDay } from "./services/hijriCalendar";
-import { getSunnahFasts } from "./services/sunnahFasting";
+import { fetchHijriMonth, type HijriCalendarDay } from "./services/hijriCalendar";
 
 type AppTab = "beranda" | "ibadah" | "kalender" | "quran" | "panduan" | "dunia";
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -93,27 +92,6 @@ function loadTasbih(): TasbihData {
 }
 
 const HIJRI_MONTHS_ID = ["Muharam","Safar","Rabiulawal","Rabiulakhir","Jumadilawal","Jumadilakhir","Rajab","Syakban","Ramadan","Syawal","Zulkaidah","Zulhijah"];
-const HOLIDAY_LABELS_ID: Record<string, string> = {
-  "beginning of the three holy months": "Awal bulan-bulan mulia",
-  "beginning of the holy months": "Awal bulan-bulan mulia",
-  "lailat al-raghaib": "Malam Raghaib",
-  "lailat al-miraj": "Isra Mikraj",
-  "lailat al-baraat": "Nisfu Syakban",
-  "ramadan": "Awal Ramadan",
-  "laylat al-qadr": "Lailatulqadar",
-  "eid al-fitr": "Idulfitri",
-  "eid al-adha": "Iduladha",
-  "islamic new year": "Tahun Baru Islam",
-  "day of ashura": "Hari Asyura",
-  "mawlid al-nabi": "Maulid Nabi Muhammad",
-  "mawlid an-nabi": "Maulid Nabi Muhammad",
-  "hajj": "Musim Haji",
-  "day of arafah": "Hari Arafah",
-};
-function localizeHoliday(name: string): string {
-  const normalized = name.trim().toLowerCase();
-  return HOLIDAY_LABELS_ID[normalized] ?? (normalized.includes("ashura") ? "Hari Asyura" : normalized.includes("mawlid") ? "Maulid Nabi Muhammad" : normalized.includes("eid") && normalized.includes("fitr") ? "Idulfitri" : normalized.includes("eid") && normalized.includes("adha") ? "Iduladha" : /hari|tahun|kemerdekaan|buruh|natal|waisak|nyepi|imlek|pancasila|isra|mikraj|idul|maulid|asyura|ramadan|fitri|adha|kebangkitan|kenaikan|kelahiran|cuti bersama|yesus/i.test(name) ? name : "Hari besar Islam");
-}
 function qiblaBearing(coords: Coordinates): number {
   const toRadians = (value: number) => value * Math.PI / 180;
   const lat1 = toRadians(coords.latitude);
@@ -154,7 +132,6 @@ export default function App() {
   const [calendarDays, setCalendarDays] = useState<HijriCalendarDay[]>([]);
   const [calendarLoading, setCalendarLoading] = useState(false);
   const [calendarError, setCalendarError] = useState("");
-  const [nextRamadan, setNextRamadan] = useState<{ date: Date; hijriYear: string } | null>(null);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [tasbih, setTasbih] = useState<TasbihData>(() => loadTasbih());
   const [tasbihNotice, setTasbihNotice] = useState("");
@@ -187,7 +164,7 @@ export default function App() {
 
 
   useEffect(() => {
-    if (!location) { setCalendarDays([]); setNextRamadan(null); return; }
+    if (!location) { setCalendarDays([]); return; }
     let active = true;
     setCalendarLoading(true);
     setCalendarError("");
@@ -195,9 +172,6 @@ export default function App() {
       .then(days => { if (active) setCalendarDays(days); })
       .catch(err => { if (active) setCalendarError(err instanceof Error ? err.message : "Kalender gagal dimuat."); })
       .finally(() => { if (active) setCalendarLoading(false); });
-    void findNextRamadan(location)
-      .then(date => { if (active) setNextRamadan(date); })
-      .catch(() => { if (active) setNextRamadan(null); });
     return () => { active = false; };
   }, [location?.latitude, location?.longitude, calendarMonth.getFullYear(), calendarMonth.getMonth()]);
 
@@ -277,11 +251,6 @@ export default function App() {
   const hijri = prayerDay?.hijri;
   const calendarLeadingDays = (new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1).getDay() + 6) % 7;
   const calendarCells = [...Array(calendarLeadingDays).fill(null), ...calendarDays];
-  const sunnahDays = useMemo(() => getSunnahFasts(calendarDays), [calendarDays]);
-  void sunnahDays;
-  const ramadanDaysAway = nextRamadan
-    ? Math.max(0, Math.ceil((new Date(nextRamadan.date.getFullYear(), nextRamadan.date.getMonth(), nextRamadan.date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000))
-    : null;
   const monthLabel = { label: new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(calendarMonth), yearMonth: String(calendarMonth.getFullYear()) + "-" + String(calendarMonth.getMonth()+1).padStart(2,"0") };
   const officialHolidays = getOfficialHolidays(calendarMonth.getFullYear()) ?? [];
   const officialHolidayYearAvailable = getOfficialHolidays(calendarMonth.getFullYear()) !== null;
