@@ -22,6 +22,7 @@ import type {
   BerandaTabProps, IbadahTabProps, KalenderTabProps, PanduanTabProps,
 } from "./components/tabs/types";
 import { fetchHijriMonth, findNextRamadan, type HijriCalendarDay } from "./services/hijriCalendar";
+import { getSunnahFasts } from "./services/sunnahFasting";
 
 type AppTab = "beranda" | "ibadah" | "kalender" | "panduan";
 type BeforeInstallPromptEvent = Event & { prompt: () => Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> };
@@ -290,6 +291,7 @@ export default function App() {
   const hijri = prayerDay?.hijri;
   const calendarLeadingDays = (new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1).getDay() + 6) % 7;
   const calendarCells = [...Array(calendarLeadingDays).fill(null), ...calendarDays];
+  const sunnahDays = useMemo(() => getSunnahFasts(calendarDays), [calendarDays]);
   const ramadanDaysAway = nextRamadan
     ? Math.max(0, Math.ceil((new Date(nextRamadan.date.getFullYear(), nextRamadan.date.getMonth(), nextRamadan.date.getDate()).getTime() - new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime()) / 86400000))
     : null;
@@ -513,12 +515,13 @@ export default function App() {
     todayRamadanRecord, updateRamadanToday, quranPagesInput, setQuranPagesInput,
     addQuranPages, remindersEnabled, notificationPermission, ramadanNotice,
     tasbih, setTasbih, tasbihNotice, setTasbihNotice, zikrOptions: ZIKR_OPTIONS,
-    resetTasbihSession, incrementTasbih,
+    resetTasbihSession, incrementTasbih, coordinates: location, calendarDays, now,
+    requestNotification: enableReminders,
   };
   const kalenderTabProps: KalenderTabProps = {
     monthLabel, setCalendarMonth, calendarLoading, calendarError,
     calendarCells, localizeHoliday, hijriMonths: HIJRI_MONTHS_ID, ramadanDaysAway,
-    nextRamadan, timings,
+    nextRamadan, timings, sunnahDays,
   };
   const panduanTabProps: PanduanTabProps = {
     visibleDuas, duaSearch, setDuaSearch, showDuaFavorites, setShowDuaFavorites,
