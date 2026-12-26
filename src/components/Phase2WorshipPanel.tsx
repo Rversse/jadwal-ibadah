@@ -5,7 +5,6 @@ import { getSunnahFasts } from "../services/sunnahFasting";
 
 type Props={calendarDays:HijriCalendarDay[];now:Date};
 const QADHA_KEY="jadwal-ibadah-qadha-fasts";
-function bearing(c:Coordinates){const r=(n:number)=>n*Math.PI/180;const a=r(c.latitude),b=r(21.4225),d=r(39.8262-c.longitude);return(Math.atan2(Math.sin(d)*Math.cos(b),Math.cos(a)*Math.sin(b)-Math.sin(a)*Math.cos(b)*Math.cos(d))*180/Math.PI+360)%360;}
 export default function Phase2WorshipPanel(props:Props){
   const {calendarDays,now}=props;
   const [qadha,setQadha]=useState(()=>{try{const n=Number(localStorage.getItem(QADHA_KEY));return Number.isInteger(n)&&n>=0?n:0;}catch{return 0;}});
