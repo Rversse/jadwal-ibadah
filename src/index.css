@@ -465,3 +465,12 @@ button{cursor:pointer;touch-action:manipulation}
 @media(min-width:641px){
   .world-search-field input{background:#192a20}
 }
+
+/* Calendar legend palette: swap holiday and joint-leave fills; dates stay red. */
+.calendar-day-cell.holiday{background:#fff7e6;border-color:#e7d39e;color:#946b20}
+.calendar-day-cell.joint-leave{background:#fff0ef;border-color:#efbdb8;color:#b92f2a}
+.calendar-day-cell.holiday span,.calendar-day-cell.joint-leave span{color:#c33b35}
+:root[data-theme="dark"] .calendar-day-cell.holiday{background:#3a3424;border-color:#8a7441;color:#f0dca5}
+:root[data-theme="dark"] .calendar-day-cell.holiday small{color:#e2c77e}
+:root[data-theme="dark"] .calendar-day-cell.joint-leave{background:#422b2b;border-color:#99504a;color:#ffaaa2}
+:root[data-theme="dark"] .calendar-day-cell.joint-leave small{color:#f0b5ad}
