@@ -122,8 +122,8 @@ function QuranReader() {
   function toggleBookmark(ayah: number) { const key = selected + ":" + ayah; const next = bookmarks.includes(key) ? bookmarks.filter(v => v !== key) : [...bookmarks, key]; setBookmarks(next); localStorage.setItem("jadwal-ibadah-quran-bookmarks", JSON.stringify(next)); }
   function markRead() { localStorage.setItem("jadwal-ibadah-quran-last-read", dateKey(new Date())); setReadToday(true); }
   return <section className="phase3-content-card">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="phase3-content-kicker">AL-QUR'AN</p><h2 className="text-xl font-semibold">Baca Al-Qur'an</h2><p className="mt-1 text-xs opacity-70">Teks Arab, terjemahan Indonesia, bookmark ayat, target harian, dan cache offline untuk surah yang pernah dibuka.</p></div><span className="phase3-content-pill">{bookmarks.length} bookmark</span></div>
-    <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_1.5fr]">
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="phase3-content-kicker">AL-QUR'AN</p><h2 className="text-xl font-semibold">Al-Qur'an</h2><p className="mt-1 text-xs opacity-70">Teks Arab, terjemahan Indonesia, bookmark ayat, target harian, dan cache offline untuk surah yang pernah dibuka.</p></div><span className="phase3-content-pill">{bookmarks.length} bookmark</span></div>
+    <div className="quran-select-grid mt-4">
       <label className="phase3-content-label"><span>Cari surah</span><div className="flex items-center gap-2"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nama surah"/></div></label>
       <label className="phase3-content-label"><span>Pilih surah</span><select value={selected} onChange={e=>setSelected(Number(e.target.value))}>{filtered.map(s=><option key={s.number} value={s.number}>{s.number}. {s.englishName} — {s.englishNameTranslation}</option>)}</select></label>
     </div>
