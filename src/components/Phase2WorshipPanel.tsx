@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Compass, Bell, BellOff, RotateCcw } from "lucide-react";
+import { Compass, Bell, BellOff, RotateCcw } from "lucide-react";
 import type { Coordinates } from "../services/locationService";
 import type { HijriCalendarDay } from "../services/hijriCalendar";
 import { getSunnahFasts } from "../services/sunnahFasting";
@@ -114,7 +114,6 @@ export default function Phase2WorshipPanel({coordinates,calendarDays,now,reminde
   const today=todayKey(now);
   const sunnah=useMemo(()=>getSunnahFasts(calendarDays),[calendarDays]);
   const todaySunnah=sunnah.filter(item=>item.date===today);
-  const tomorrow=todayKey(new Date(now.getFullYear(),now.getMonth(),now.getDate()+1));
   const reminders=sunnah.filter(item=>item.reminderDate===today);
   const todayRecord=tracker.days[today]??{};
   const weekCount=useMemo(()=>{
@@ -138,7 +137,7 @@ export default function Phase2WorshipPanel({coordinates,calendarDays,now,reminde
   },[todaySunnah,now,remindersEnabled,notificationPermission,today]);
 
   const setPrayerStatus=(prayer:string,status:PrayerStatus)=>{
-    setTracker(current=>({days:{...current.days,[today]:{...(current.days[today]??{}),[prayer]:current.days[today]?.[prayer]===status?undefined:status}}}));
+    setTracker(current=>({days:{...current.days,[today]:(()=>{const day={...(current.days[today]??{})};if(day[prayer]===status)delete day[prayer];else day[prayer]=status;return day;})()}}));
   };
   const completed=PRAYERS.filter(prayer=>todayRecord[prayer.key]).length;
   const zikrList=[
@@ -152,7 +151,6 @@ export default function Phase2WorshipPanel({coordinates,calendarDays,now,reminde
   const selectedZikr=zikrList.find(item=>item.id===activeZikr)??zikrList[0];
   const count=zikrCount[activeZikr]??0;
   const incrementZikr=()=>{setZikrCount(value=>({...value,[activeZikr]:Math.min(1000000,(value[activeZikr]??0)+1)}));if("vibrate" in navigator)navigator.vibrate?.(20);};
-  const completedTodaySunnah=todaySunnah.length>0;
 
   return <div className="phase2-stack">
     <section className="phase2-card">
