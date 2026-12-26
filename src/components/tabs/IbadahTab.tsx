@@ -4,7 +4,6 @@ import Phase2WorshipPanel from "../Phase2WorshipPanel";
 
 export default function IbadahTab(props:IbadahTabProps){
   const {tasbih,setTasbih,tasbihNotice,setTasbihNotice,zikrOptions,resetTasbihSession,incrementTasbih,coordinates,calendarDays,now,remindersEnabled,notificationPermission,requestNotification}=props;
-  const [showOther,setShowOther]=useState(false);
   const selected=zikrOptions.find(item=>item.value===tasbih.zikr)??zikrOptions[0];
   return <div className="mt-5 grid gap-4">
     <section className="tasbih-panel">
