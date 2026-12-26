@@ -1,8 +1,9 @@
 import { Bell, BellRing, CalendarDays, Clock3, Compass, MapPin, MoonStar, Sun, LoaderCircle } from "lucide-react";
 import type { BerandaTabProps } from "./types";
 import Phase3ContentPanel from "../Phase3ContentPanel";
+import KalenderTab from "./KalenderTab";
 
-export default function BerandaTab({date,clock,location,locationBusy,detectLocation,openLocationPicker,hijri,hijriMonths,loadingPrayer,prayers,nextPrayer,formatCountdown,sunrise,duha,timings,remindersEnabled,notificationPermission,enableReminders,qiblaBearing,compassLabel}:BerandaTabProps){
+export default function BerandaTab({date,clock,location,locationBusy,detectLocation,openLocationPicker,hijri,hijriMonths,loadingPrayer,prayers,nextPrayer,formatCountdown,sunrise,duha,timings,remindersEnabled,notificationPermission,enableReminders,qiblaBearing,compassLabel,kalender}:BerandaTabProps){
   return <>
     <section className="hero-panel mt-4 overflow-hidden rounded-[1.5rem] p-4 sm:p-6">
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-4">
@@ -28,6 +29,7 @@ export default function BerandaTab({date,clock,location,locationBusy,detectLocat
       <article className="feature-card"><span className="feature-icon"><Bell size={18}/></span><div><p className="text-sm font-semibold text-[#1b3028]">Imsak</p><p className="font-mono text-lg">{timings?.Imsak??"--:--"}</p></div></article>
     </div></details>
     <details className="compact-disclosure mt-3"><summary>Pengingat waktu salat</summary><section className="reminder-panel mt-3"><div className="flex items-start gap-3"><span className="feature-icon"><BellRing size={18}/></span><div className="min-w-0 flex-1"><p className="font-semibold text-[#1b3028]">Pengingat waktu salat</p><p className="mt-1 text-sm text-[#77847b]">{remindersEnabled&&notificationPermission==="granted"?"Pengingat aktif saat aplikasi terbuka.":"Aktifkan notifikasi agar browser mengingatkan saat masuk waktu salat."}</p><button className="reminder-toggle mt-3" onClick={()=>void enableReminders()}>{remindersEnabled&&notificationPermission==="granted"?"Perbarui izin notifikasi":"Aktifkan pengingat"}</button></div></div></section></details>
+    <div className="mt-4"><KalenderTab {...kalender}/></div>
     <details className="compact-disclosure mt-3"><summary>Arah kiblat</summary><section className="mt-3"><article className="feature-card qibla-card"><span className="feature-icon"><Compass size={18}/></span><div className="min-w-0 flex-1"><p className="text-sm font-semibold text-[#1b3028]">Arah kiblat</p>{location?<p className="mt-1 text-lg font-semibold text-[#1b3028]">{qiblaBearing(location).toFixed(1)}° · {compassLabel(qiblaBearing(location))}</p>:<p className="text-sm text-[#77847b]">Pilih lokasi untuk menghitung arah kiblat.</p>}</div><div className="qibla-dial"><span className="qibla-north">U</span><span className="qibla-needle" style={{transform:"rotate("+(location?qiblaBearing(location):0)+"deg)"}}><span/></span></div></article></section></details>
   </>;
 }
