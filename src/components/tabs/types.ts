@@ -88,7 +88,6 @@ export type IbadahTabProps = {
 
 export type KalenderTabProps = {
   monthLabel: string;
-  calendarMonth: Date;
   setCalendarMonth: Dispatch<SetStateAction<Date>>;
   calendarLoading: boolean;
   calendarError: string;
