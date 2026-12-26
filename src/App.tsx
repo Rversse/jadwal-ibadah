@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import {
-  Clock3, Heart, BookOpen, MoonStar, Settings2, Sun, Globe2,
+  CalendarDays, Clock3, Heart, BookOpen, MoonStar, Settings2, Sun, Globe2,
   X, LoaderCircle, LocateFixed, Download,
 } from "lucide-react";
 import {
