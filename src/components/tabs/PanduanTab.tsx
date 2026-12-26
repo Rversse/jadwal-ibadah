@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, Copy, Heart, Search, ChevronDown, Wifi, WifiOff } from "lucide-react";
+import { Copy, Heart, Search, ChevronDown, Wifi, WifiOff } from "lucide-react";
 import type { PanduanTabProps } from "./types";
 import Phase3ContentPanel from "../Phase3ContentPanel";
 
