@@ -18,7 +18,7 @@ export default function BerandaTab({
         <div>
           <p className="eyebrow"><CalendarDays size={14}/> {date}</p>
           <h1 className="mt-4 max-w-xl text-3xl font-semibold leading-tight text-white sm:mt-5 sm:text-5xl">Waktu terbaik untuk <span className="text-[#d6bd83]">berhenti</span> sejenak.</h1>
-          <p className="mt-4 max-w-lg text-sm leading-7 text-white/65">Temukan waktu ibadah hari ini dan jaga rutinitas baik bersama keluarga.</p>
+          
           <div className="mt-7 flex flex-wrap gap-3">
             <button className="primary-button" onClick={detectLocation} disabled={locationBusy}>
               {locationBusy ? <LoaderCircle className="animate-spin" size={17}/> : <Compass size={17}/>} Gunakan lokasi GPS
@@ -52,9 +52,9 @@ export default function BerandaTab({
       {!location && <p className="mt-3 text-xs text-[#849087]">Aktifkan GPS atau pilih lokasi untuk menampilkan jadwal salat.</p>}
     </section>
 
-    <Phase3ContentPanel mode="daily" />
+    <details className="compact-disclosure mt-4"><summary>Ayat dan Hadis Harian</summary><Phase3ContentPanel mode="daily" /></details>
 
-    <section className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr]">
+    <details className="compact-disclosure mt-4"><summary>Informasi waktu tambahan</summary><section className="mt-3 grid gap-3 lg:grid-cols-[1fr_1fr]">
       <article className="next-card">
         <p className="text-[10px] font-bold uppercase tracking-[.18em] text-[#9a865a]">SALAT BERIKUTNYA</p>
         <div className="mt-2 flex items-end justify-between gap-4">
