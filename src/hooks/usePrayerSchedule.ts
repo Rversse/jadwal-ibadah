@@ -135,7 +135,7 @@ export function usePrayerSchedule(location: PrayerLocation | null, today: Date, 
       const todayEntry = { ...cached, ...updates }[todayKey];
       if (todayEntry) {
         setPrayerDay(todayEntry.data);
-        setIsOffline(false);
+        setIsOffline(!updates[todayKey] && results.some(result => result.status === "rejected"));
         onError("");
       } else {
         setIsOffline(true);
