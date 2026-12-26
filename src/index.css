@@ -408,3 +408,60 @@ button{cursor:pointer;touch-action:manipulation}
   .phase3-content-table th{font-weight:700!important}
   .phase3-content-table td small{display:block;color:#444!important}
 }
+
+/* Navigation and contrast refinements */
+:root[data-theme="dark"] .compact-disclosure{
+  border-color:#344b3b;
+  background:linear-gradient(145deg,#1b2b22,#17251d);
+  box-shadow:0 5px 18px #0002;
+}
+:root[data-theme="dark"] .compact-disclosure>summary{color:#e7eee7}
+:root[data-theme="dark"] .compact-disclosure>summary:after{color:#d5c18d}
+:root[data-theme="dark"] .dua-accordion{border-color:#344b3b;background:#202f26}
+:root[data-theme="dark"] .dua-accordion>summary strong{color:#e5eee7}
+:root[data-theme="dark"] .dua-accordion>summary small{color:#d4bd82}
+:root[data-theme="dark"] .dua-accordion-content{color:#e5eee7}
+:root[data-theme="dark"] .dua-arabic,
+:root[data-theme="dark"] .phase3-content-arabic{color:#f1ead7!important;text-shadow:0 1px 0 #0002}
+:root[data-theme="dark"] .phase3-content-ayah{background:#202f26;border-color:#3a5141}
+:root[data-theme="dark"] .phase3-content-ayah p:not(.phase3-content-arabic){color:#dbe5dc}
+:root[data-theme="dark"] .world-prayer-row{background:#202f26;border-color:#3a5141}
+:root[data-theme="dark"] .world-prayer-row span{color:#b9c8bc}
+:root[data-theme="dark"] .world-prayer-row strong{color:#f1ead7}
+:root[data-theme="dark"] .calendar-day-cell{background:#202f26;border-color:#354b3c;color:#e5eee7}
+:root[data-theme="dark"] .calendar-day-cell small{color:#aebeb2}
+:root[data-theme="dark"] .calendar-day-cell.holiday{background:#422b2b;border-color:#99504a;color:#ffaaa2}
+:root[data-theme="dark"] .calendar-day-cell.holiday span,
+:root[data-theme="dark"] .calendar-day-cell.joint-leave span{color:#ffaaa2}
+:root[data-theme="dark"] .calendar-day-cell.joint-leave{background:#3a3424;border-color:#8a7441;color:#f0dca5}
+:root[data-theme="dark"] .calendar-day-cell.joint-leave small{color:#e2c77e}
+.world-search-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;align-items:end;gap:12px;min-width:0}
+.world-search-field{min-width:0;display:grid;gap:7px}
+.world-search-field input{box-sizing:border-box;width:100%;min-width:0;height:44px;padding:0 12px;border:1px solid #405647;border-radius:10px;background:#15231b;color:#edf3ee;font:inherit;font-size:13px}
+.world-search-field input::placeholder{color:#91a397}
+.world-search-button{height:44px;min-width:116px;white-space:nowrap;align-self:end}
+.quran-select-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:end;gap:10px}
+.quran-select-grid>.phase3-content-label{min-width:0;height:100%;align-content:end}
+.quran-select-grid .phase3-content-label>div,
+.quran-select-grid .phase3-content-label select{box-sizing:border-box;width:100%;height:44px;min-height:44px}
+.quran-select-grid .phase3-content-label>div input{min-width:0;width:100%}
+.qibla-dial{border:2px solid #718b72!important;background:radial-gradient(circle,#20392a 0 54%,#17291f 55% 64%,#2c4934 65% 100%)!important;box-shadow:inset 0 0 0 4px #1a2b20,0 5px 18px #0003}
+.qibla-dial:before{content:"";position:absolute;inset:8px;border:1px dashed #a9b998;border-radius:50%;opacity:.65}
+.qibla-north{z-index:2;top:5px!important;font-size:10px;font-weight:800;color:#e4cf98!important}
+.qibla-needle{z-index:1}
+.qibla-needle span{filter:drop-shadow(0 0 3px #0008)}
+.calendar-day-cell.holiday span{color:#c33b35}
+.calendar-day-cell.joint-leave span{color:#c33b35}
+.calendar-day-cell.holiday{background:#fff0ef;border-color:#efbdb8;color:#b92f2a}
+.calendar-day-cell.joint-leave{background:#fff7e6;border-color:#e7d39e;color:#946b20}
+@media(max-width:640px){
+  .world-search-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .world-search-button{width:100%;min-width:0}
+  .quran-select-grid{grid-template-columns:minmax(0,1fr);gap:10px}
+  .app-nav{justify-content:flex-start!important;overflow-x:auto!important;scrollbar-width:none;overscroll-behavior-x:contain}
+  .app-nav::-webkit-scrollbar{display:none}
+  .app-nav-item{flex:0 0 66px!important;min-width:66px!important;min-height:50px!important}
+}
+@media(min-width:641px){
+  .world-search-field input{background:#192a20}
+}
