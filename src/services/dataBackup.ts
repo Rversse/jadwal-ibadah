@@ -65,15 +65,16 @@ function validateKnownEntry(key: string, raw: string): boolean {
     const timingKeys = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha", "Imsak", "Firstthird", "Lastthird", "Midnight"];
     return Object.values(value.locations).every(location =>
       isRecord(location) && Object.entries(location).every(([date, entry]) => {
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isRecord(entry) ||
-            !finiteNumber(entry.savedAt) || !isRecord(entry.data) ||
-            !isRecord(entry.data.timings) || !isRecord(entry.data.hijri) ||
-            typeof entry.data.readable !== "string" ||
-            typeof entry.data.hijri.day !== "string" ||
-            typeof entry.data.hijri.year !== "string" ||
-            !isRecord(entry.data.hijri.month) ||
-            !finiteNumber(entry.data.hijri.month.number)) return false;
-        return timingKeys.every(name => typeof entry.data.timings[name] === "string");
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !isRecord(entry) || !finiteNumber(entry.savedAt)) return false;
+        const data = entry.data;
+        if (!isRecord(data) || !isRecord(data.timings) || !isRecord(data.hijri) ||
+            typeof data.readable !== "string" ||
+            typeof data.hijri.day !== "string" ||
+            typeof data.hijri.year !== "string" ||
+            !isRecord(data.hijri.month) ||
+            !finiteNumber(data.hijri.month.number)) return false;
+        const timings = data.timings;
+        return timingKeys.every(name => typeof timings[name] === "string");
       })
     );
   }
