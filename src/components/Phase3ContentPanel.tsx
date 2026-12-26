@@ -13,6 +13,8 @@ const QURAN_API = "https://api.alquran.cloud/v1";
 const EQURAN_API = "https://equran.id/api/v2/imsakiyah";
 const DAILY_CACHE = "jadwal-ibadah-daily-content-v1";
 const SURAHS_CACHE = "jadwal-ibadah-surah-list-v1";
+const SURAH_CONTENT_CACHE = "jadwal-ibadah-surah-content-v1-";
+const IMSAK_CACHE = "jadwal-ibadah-imsakiyah-v1-";
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { headers: { Accept: "application/json" } });
@@ -81,10 +83,36 @@ function QuranReader() {
     return () => { active = false; };
   }, [surahs.length]);
   useEffect(() => {
-    let active = true; setLoading(true); setError(""); setArabic(null); setTranslation(null);
+    let active = true;
+    setLoading(true); setError(""); setArabic(null); setTranslation(null);
+    const cacheKey = SURAH_CONTENT_CACHE + selected;
+    try {
+      const cached = localStorage.getItem(cacheKey);
+      if (cached) {
+        const parsed = JSON.parse(cached) as { arabic?: SurahEdition; translation?: SurahEdition };
+        if (parsed.arabic?.ayahs?.length && parsed.translation?.ayahs?.length) {
+          setArabic(parsed.arabic); setTranslation(parsed.translation); setLoading(false);
+        }
+      }
+    } catch { /* discard malformed cache and fetch fresh data */ }
     void getJson<{ code: number; data: SurahEdition[] }>(QURAN_API + "/surah/" + selected + "/editions/quran-uthmani,id.indonesian")
-      .then(r => { if (!active || r.code !== 200 || !r.data?.[0] || !r.data?.[1]) throw new Error("Format data surah tidak sesuai."); if (active) { setArabic(r.data[0]); setTranslation(r.data[1]); } })
-      .catch(e => { if (active) setError(e instanceof Error ? e.message : "Surah gagal dimuat."); })
+      .then(r => {
+        if (r.code !== 200 || !r.data?.[0] || !r.data?.[1]) throw new Error("Format data surah tidak sesuai.");
+        if (!active) return;
+        setArabic(r.data[0]); setTranslation(r.data[1]); setError("");
+        try { localStorage.setItem(cacheKey, JSON.stringify({ arabic: r.data[0], translation: r.data[1] })); } catch { /* cache is optional */ }
+      })
+      .catch(e => {
+        if (!active) return;
+        try {
+          const cached = localStorage.getItem(cacheKey);
+          const parsed = cached ? JSON.parse(cached) as { arabic?: SurahEdition; translation?: SurahEdition } : null;
+          if (parsed?.arabic?.ayahs?.length && parsed.translation?.ayahs?.length) {
+            setArabic(parsed.arabic); setTranslation(parsed.translation);
+            setError("Koneksi tidak tersedia. Menampilkan surah dari cache perangkat.");
+          } else setError(e instanceof Error ? e.message : "Surah gagal dimuat.");
+        } catch { setError("Surah gagal dimuat dan cache tidak dapat dibaca."); }
+      })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, [selected]);
@@ -93,7 +121,7 @@ function QuranReader() {
   function toggleBookmark(ayah: number) { const key = selected + ":" + ayah; const next = bookmarks.includes(key) ? bookmarks.filter(v => v !== key) : [...bookmarks, key]; setBookmarks(next); localStorage.setItem("jadwal-ibadah-quran-bookmarks", JSON.stringify(next)); }
   function markRead() { localStorage.setItem("jadwal-ibadah-quran-last-read", dateKey(new Date())); setReadToday(true); }
   return <section className="phase3-content-card">
-    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="phase3-content-kicker">AL-QUR'AN</p><h2 className="text-xl font-semibold">Pembaca Al-Qur'an</h2><p className="mt-1 text-xs opacity-70">Teks Arab, terjemahan Indonesia, bookmark ayat, dan target harian.</p></div><span className="phase3-content-pill">{bookmarks.length} bookmark</span></div>
+    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="phase3-content-kicker">AL-QUR'AN</p><h2 className="text-xl font-semibold">Pembaca Al-Qur'an</h2><p className="mt-1 text-xs opacity-70">Teks Arab, terjemahan Indonesia, bookmark ayat, target harian, dan cache offline untuk surah yang pernah dibuka.</p></div><span className="phase3-content-pill">{bookmarks.length} bookmark</span></div>
     <div className="mt-4 grid gap-2 sm:grid-cols-[1fr_1.5fr]">
       <label className="phase3-content-label"><span>Cari surah</span><div className="flex items-center gap-2"><Search size={15}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nama surah"/></div></label>
       <label className="phase3-content-label"><span>Pilih surah</span><select value={selected} onChange={e=>setSelected(Number(e.target.value))}>{filtered.map(s=><option key={s.number} value={s.number}>{s.number}. {s.englishName} — {s.englishNameTranslation}</option>)}</select></label>
@@ -116,10 +144,27 @@ function Imsakiyah() {
   const [error,setError]=useState("");
   useEffect(()=>{let active=true;void getJson<ApiEnvelope<string[]>>(EQURAN_API+"/provinsi").then(r=>{if(active&&r.data){setProvinces(r.data);}}).catch(()=>{if(active)setError("Daftar provinsi imsakiyah tidak tersedia. Coba lagi nanti.");});return()=>{active=false;};},[]);
   useEffect(()=>{if(!province){setCities([]);setCity("");return;}let active=true;setCity("");setData(null);void getJson<ApiEnvelope<string[]>>(EQURAN_API+"/kabkota?provinsi="+encodeURIComponent(province)).then(r=>{if(active&&r.data)setCities(r.data);}).catch(()=>{if(active)setError("Daftar kabupaten/kota gagal dimuat.");});return()=>{active=false;};},[province]);
-  async function loadSchedule(){if(!province||!city)return;setLoading(true);setError("");try{const r=await getJson<ApiEnvelope<ImsakData>>(EQURAN_API+"?provinsi="+encodeURIComponent(province)+"&kabkota="+encodeURIComponent(city));if(!r.data?.imsakiyah?.length)throw new Error("Jadwal 30 hari belum tersedia dari server.");setData(r.data);}catch(e){setError(e instanceof Error?e.message:"Jadwal imsakiyah gagal dimuat.");}finally{setLoading(false);}}
+  async function loadSchedule(){
+    if(!province||!city)return;
+    setLoading(true);setError("");
+    const cacheKey=IMSAK_CACHE+encodeURIComponent(province)+"-"+encodeURIComponent(city);
+    try{
+      const r=await getJson<ApiEnvelope<ImsakData>>(EQURAN_API+"?provinsi="+encodeURIComponent(province)+"&kabkota="+encodeURIComponent(city));
+      if(!r.data?.imsakiyah?.length)throw new Error("Jadwal 30 hari belum tersedia dari server.");
+      setData(r.data);
+      try{localStorage.setItem(cacheKey,JSON.stringify(r.data));}catch{/* cache is optional */}
+    }catch(e){
+      try{
+        const cached=localStorage.getItem(cacheKey);
+        const parsed=cached?JSON.parse(cached) as ImsakData:null;
+        if(parsed?.imsakiyah?.length){setData(parsed);setError("Koneksi tidak tersedia. Menampilkan jadwal terakhir yang tersimpan; periksa tanggal dan status perkiraannya.");}
+        else setError(e instanceof Error?e.message:"Jadwal imsakiyah gagal dimuat.");
+      }catch{setError("Jadwal gagal dimuat dan cache tidak dapat dibaca.");}
+    }finally{setLoading(false);}
+  }
   function downloadCsv(){if(!data)return;const rows=[["Tanggal","Hari","Imsak","Subuh","Terbit","Duha","Zuhur","Asar","Magrib","Isya"],...data.imsakiyah.map(r=>[r.tanggal_masehi,r.hari??"",r.imsak,r.subuh,r.terbit,r.dhuha,r.dzuhur,r.ashar,r.maghrib,r.isya])];const csv=rows.map(row=>row.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(",")).join("\n");const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="imsakiyah-"+(data.kabkota||"ramadan").toLowerCase().replaceAll(" ","-")+".csv";a.click();URL.revokeObjectURL(url);}
   return <section className="phase3-content-card">
-    <p className="phase3-content-kicker">RAMADAN</p><h2 className="text-xl font-semibold">Jadwal imsakiyah 30 hari</h2><p className="mt-1 text-xs opacity-70">Pilih provinsi dan kabupaten/kota. Jadwal mengikuti data resmi API dan dapat berstatus perkiraan.</p>
+    <p className="phase3-content-kicker">RAMADAN</p><h2 className="text-xl font-semibold">Jadwal imsakiyah 30 hari</h2><p className="mt-1 text-xs opacity-70">Pilih provinsi dan kabupaten/kota. Jadwal terbaru yang berhasil dimuat disimpan di perangkat untuk akses offline.</p>
     <div className="mt-4 grid gap-2 sm:grid-cols-2"><label className="phase3-content-label"><span>Provinsi</span><select value={province} onChange={e=>setProvince(e.target.value)}><option value="">Pilih provinsi</option>{provinces.map(v=><option key={v}>{v}</option>)}</select></label><label className="phase3-content-label"><span>Kabupaten/kota</span><select value={city} onChange={e=>setCity(e.target.value)} disabled={!province}><option value="">Pilih kabupaten/kota</option>{cities.map(v=><option key={v}>{v}</option>)}</select></label></div>
     <button className="phase3-content-primary mt-3" onClick={()=>void loadSchedule()} disabled={!province||!city||loading}>{loading?<LoaderCircle size={15} className="animate-spin"/>:"Muat jadwal 30 hari"}</button>
     {error&&<p className="mt-3 text-sm text-amber-700">{error}</p>}
