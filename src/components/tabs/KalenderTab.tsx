@@ -19,7 +19,7 @@ export default function KalenderTab({monthLabel,setCalendarMonth,calendarLoading
       {!calendarLoading&&!calendarError&&<div className="grid grid-cols-7 gap-1">
         {calendarCells.map((day,index)=>{
           if(!day)return <div key={"blank-"+index} className="min-h-[42px]"/>;
-          const date=day.gregorian.date.split("-").reverse().join("-");
+          const date=day.gregorian.date;
           const holiday=holidayByDate.get(date);
           return <div key={date} title={holiday?.name} className={`calendar-day-cell ${holiday?.type==="Libur nasional"?"holiday":holiday?.type==="Cuti bersama"?"joint-leave":""}`}>
             <span>{Number(day.gregorian.day)}</span><small>{Number(day.hijri.day)}</small>
