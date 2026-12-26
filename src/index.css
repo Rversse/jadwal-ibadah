@@ -136,3 +136,125 @@ button{cursor:pointer;touch-action:manipulation}
 /* Ensure tab navigation stays visually distinct on touch devices and after PWA updates. */
 .app-nav-item:focus-visible,.app-header button:focus-visible{outline:3px solid #c6a96b;outline-offset:2px}
 @media(max-width:380px){.app-nav-item{font-size:9px}.app-nav-item svg{width:18px;height:18px}.app-header .brand-mark{width:36px;height:36px}.app-header .install-button{padding:0 9px}}
+
+
+/* Phase 1: offline state, backup controls, and system-aware dark theme. */
+.offline-badge{display:inline-flex;align-items:center;gap:8px;width:fit-content;margin-top:12px;padding:7px 11px;border:1px solid #d7c99e;border-radius:999px;color:#715d31;background:#fbf5e6;font-size:11px;font-weight:700}
+.offline-badge-dot{width:7px;height:7px;border-radius:50%;background:#b18432;box-shadow:0 0 0 3px #b1843220}
+.theme-panel,.backup-panel{padding:15px;border:1px solid #e4e9e1;border-radius:14px;background:#fafbf8}
+.backup-panel{margin-top:4px;background:#fff}
+.backup-panel button svg{flex:0 0 auto}
+
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  color:#e5eee7;
+  --canvas:#111a15;
+  --ink:#e5eee7;
+  --muted:#a6b3a9;
+  --sage:#23352a;
+}
+:root[data-theme="dark"] body{
+  color:#e5eee7;
+  background:radial-gradient(ellipse at 12% 0%,#1b2b21 0%,transparent 38%),#111a15;
+}
+:root[data-theme="dark"] .app-header{border-color:#314438;background:#19271f;box-shadow:0 6px 24px #0003}
+:root[data-theme="dark"] .app-header .brand-mark{border-color:#465b49;color:#e0c98f;background:#24362a}
+:root[data-theme="dark"] .app-header a p:first-child{color:#f1f5ef}
+:root[data-theme="dark"] .app-header a p:last-child{color:#b4c1b6}
+:root[data-theme="dark"] .app-header .icon-button{border-color:#3a5040;color:#e0e9e1;background:#23352a}
+:root[data-theme="dark"] .app-header .install-button{border-color:#d0ba84;color:#1b2c22;background:#e4cf9b}
+:root[data-theme="dark"] .app-nav{border-color:#364d3e;background:#192a20}
+:root[data-theme="dark"] .app-nav-item{color:#dce8de}
+:root[data-theme="dark"] .app-nav-item.active{border-color:#d2bb82;color:#1a2d21;background:#e2cf9c}
+:root[data-theme="dark"] .prayer-card,
+:root[data-theme="dark"] .feature-card,
+:root[data-theme="dark"] .next-card,
+:root[data-theme="dark"] .reminder-panel,
+:root[data-theme="dark"] .journal-panel,
+:root[data-theme="dark"] .ramadan-progress-panel,
+:root[data-theme="dark"] .tasbih-panel,
+:root[data-theme="dark"] .dua-panel,
+:root[data-theme="dark"] .dua-item,
+:root[data-theme="dark"] .location-modal,
+:root[data-theme="dark"] .backup-panel,
+:root[data-theme="dark"] .theme-panel{
+  border-color:#33483a;
+  color:#e5eee7;
+  background:#1a2921;
+  box-shadow:0 5px 22px #0002;
+}
+:root[data-theme="dark"] .prayer-card-active{border-color:#a48f5a;background:#263326}
+:root[data-theme="dark"] .prayer-icon,
+:root[data-theme="dark"] .feature-icon{color:#dfc98f;background:#2b3929}
+:root[data-theme="dark"] .journal-stat,
+:root[data-theme="dark"] .ramadan-stat,
+:root[data-theme="dark"] .tasbih-stat,
+:root[data-theme="dark"] .qibla-dial,
+:root[data-theme="dark"] .dua-item,
+:root[data-theme="dark"] .backup-panel,
+:root[data-theme="dark"] .theme-panel{border-color:#354b3c;background:#202f26}
+:root[data-theme="dark"] .journal-prayer,
+:root[data-theme="dark"] .journal-input,
+:root[data-theme="dark"] .ramadan-pages-input,
+:root[data-theme="dark"] .ramadan-target,
+:root[data-theme="dark"] .dua-search,
+:root[data-theme="dark"] .dua-favorite,
+:root[data-theme="dark"] .dua-category,
+:root[data-theme="dark"] .dua-filter-button,
+:root[data-theme="dark"] .field-label select,
+:root[data-theme="dark"] .tasbih-reset,
+:root[data-theme="dark"] .modal-secondary{
+  border-color:#405647;
+  color:#e0e9e2;
+  background:#15231b;
+}
+:root[data-theme="dark"] .journal-prayer.checked{border-color:#63866a;color:#c5e0c7;background:#253c2c}
+:root[data-theme="dark"] .journal-save,
+:root[data-theme="dark"] .ramadan-add-button,
+:root[data-theme="dark"] .modal-primary{color:#fff;background:#315a42}
+:root[data-theme="dark"] .journal-input::placeholder,
+:root[data-theme="dark"] .dua-search input::placeholder{color:#88998d}
+:root[data-theme="dark"] .dua-search input{color:#e5eee7}
+:root[data-theme="dark"] .dua-category.active,
+:root[data-theme="dark"] .dua-filter-button.active{border-color:#a48f5a;color:#f0dca5;background:#3a3527}
+:root[data-theme="dark"] .dua-tag{color:#e4d19d;background:#383426}
+:root[data-theme="dark"] .dua-copy{border-color:#465849;color:#e5eee7;background:#24342a}
+:root[data-theme="dark"] .modal-close{border-color:#3c5142;color:#e0e9e2;background:#1b2a22}
+:root[data-theme="dark"] .field-label{color:#d1ded3}
+:root[data-theme="dark"] .field-label select:disabled{color:#75867a;background:#202c24}
+:root[data-theme="dark"] .qibla-dial{background:radial-gradient(circle,#24352b 58%,#18271e 59%);color:#dfc98f}
+:root[data-theme="dark"] .qibla-north{color:#b1c0b5}
+:root[data-theme="dark"] .qibla-needle span{background:linear-gradient(to bottom,#d2e0d4 0 50%,#d6bd83 50% 100%)}
+:root[data-theme="dark"] .tasbih-count-button{border-color:#5c8064;background:linear-gradient(135deg,#244d35,#315f43)}
+:root[data-theme="dark"] .prayer-icon{color:#e3cf99}
+:root[data-theme="dark"] .calendar-card [class*="border-red-"]{border-color:#754747;background:#3a2424}
+:root[data-theme="dark"] .calendar-card [class*="text-red-"]{color:#f2a3a3}
+:root[data-theme="dark"] .calendar-card [class*="bg-[#f8f1df]"]{background:#393222}
+:root[data-theme="dark"] .calendar-card [class*="border-[#d6bd83]"]{border-color:#a48f5a}
+:root[data-theme="dark"] .offline-badge{border-color:#8e7540;color:#f0dca5;background:#3b3422}
+:root[data-theme="dark"] .modal-backdrop{background:#050a07c7}
+:root[data-theme="dark"] footer{border-color:#334438}
+:root[data-theme="dark"] [class~="text-white/65"]{color:#dce7de}
+:root[data-theme="dark"] [class~="text-white/55"]{color:#c1d0c4}
+:root[data-theme="dark"] [class~="text-[#1b3028]"],
+:root[data-theme="dark"] [class~="text-[#182c25]"],
+:root[data-theme="dark"] [class~="text-[#17382d]"],
+:root[data-theme="dark"] [class~="text-[#34483c]"]{color:#e5eee7}
+:root[data-theme="dark"] [class~="text-[#77847b]"],
+:root[data-theme="dark"] [class~="text-[#849087]"],
+:root[data-theme="dark"] [class~="text-[#68776e]"],
+:root[data-theme="dark"] [class~="text-[#929c94]"],
+:root[data-theme="dark"] [class~="text-[#929c94]"]{color:#a5b3a8}
+:root[data-theme="dark"] [class~="text-[#526257]"],
+:root[data-theme="dark"] [class~="text-[#66756b]"]{color:#c3d0c5}
+:root[data-theme="dark"] [class~="bg-white"],
+:root[data-theme="dark"] [class~="bg-[#fafbf8]"],
+:root[data-theme="dark"] [class~="bg-[#f8f9f5]"]{background-color:#202f26}
+:root[data-theme="dark"] [class*="border-[#e8ece5]"],
+:root[data-theme="dark"] [class*="border-[#e5e9e2]"],
+:root[data-theme="dark"] [class*="border-[#e6e9e4]"],
+:root[data-theme="dark"] [class*="border-[#e2e8df]"],
+:root[data-theme="dark"] [class*="border-[#dfe5dc]"]{border-color:#354b3c}
+:root[data-theme="dark"] [class*="bg-[#fafbf8]"],
+:root[data-theme="dark"] [class*="bg-[#f8f9f5]"]{background-color:#202f26}
+:root[data-theme="dark"] [class*="accent-[#1b3a2e]"]{accent-color:#8db596}
