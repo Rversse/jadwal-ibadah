@@ -516,7 +516,7 @@ export default function App() {
     resetTasbihSession, incrementTasbih,
   };
   const kalenderTabProps: KalenderTabProps = {
-    monthLabel, calendarMonth, setCalendarMonth, calendarLoading, calendarError,
+    monthLabel, setCalendarMonth, calendarLoading, calendarError,
     calendarCells, localizeHoliday, hijriMonths: HIJRI_MONTHS_ID, ramadanDaysAway,
     nextRamadan, timings,
   };
