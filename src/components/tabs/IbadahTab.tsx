@@ -1,9 +1,8 @@
 import { RotateCcw } from "lucide-react";
 import type { IbadahTabProps } from "./types";
-import Phase2WorshipPanel from "../Phase2WorshipPanel";
 
 export default function IbadahTab(props:IbadahTabProps){
-  const {tasbih,setTasbih,tasbihNotice,setTasbihNotice,zikrOptions,resetTasbihSession,incrementTasbih,coordinates,calendarDays,now,remindersEnabled,notificationPermission,requestNotification}=props;
+  const {tasbih,setTasbih,tasbihNotice,setTasbihNotice,zikrOptions,resetTasbihSession,incrementTasbih}=props;
   const selected=zikrOptions.find(item=>item.value===tasbih.zikr)??zikrOptions[0];
   return <div className="mt-5 grid gap-4">
     <section className="tasbih-panel">
@@ -23,6 +22,5 @@ export default function IbadahTab(props:IbadahTabProps){
         </div>
       </div>
     </section>
-    <Phase2WorshipPanel coordinates={coordinates} calendarDays={calendarDays} now={now} remindersEnabled={remindersEnabled} notificationPermission={notificationPermission} requestNotification={requestNotification}/>
   </div>;
 }

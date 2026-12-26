@@ -7,7 +7,7 @@ import type { OfficialHoliday } from "../../services/officialHolidays";
 export type PrayerCardItem={name:string;time:string;icon:LucideIcon;key:string};
 export type NextPrayerCardItem=PrayerCardItem&{seconds:number};
 export type TasbihView={count:number;today:number;total:number;date:string;zikr:string;target:number};
-export type BerandaTabProps={date:string;clock:string;location:PrayerLocation|null;locationBusy:boolean;detectLocation:()=>void;openLocationPicker:()=>void;hijri:PrayerDay["hijri"]|undefined;hijriMonths:string[];loadingPrayer:boolean;prayers:PrayerCardItem[];nextPrayer:NextPrayerCardItem|null;formatCountdown:(seconds:number)=>string;sunrise:string;duha:string;timings:PrayerTimings|undefined;remindersEnabled:boolean;notificationPermission:NotificationPermission;enableReminders:()=>Promise<void>;qiblaBearing:(coords:Coordinates)=>number;compassLabel:(degrees:number)=>string};
+export type BerandaTabProps={date:string;clock:string;location:PrayerLocation|null;locationBusy:boolean;detectLocation:()=>void;openLocationPicker:()=>void;hijri:PrayerDay["hijri"]|undefined;hijriMonths:string[];loadingPrayer:boolean;prayers:PrayerCardItem[];nextPrayer:NextPrayerCardItem|null;formatCountdown:(seconds:number)=>string;sunrise:string;duha:string;timings:PrayerTimings|undefined;remindersEnabled:boolean;notificationPermission:NotificationPermission;enableReminders:()=>Promise<void>;qiblaBearing:(coords:Coordinates)=>number;compassLabel:(degrees:number)=>string;kalender:KalenderTabProps};
 export type IbadahTabProps={
   journalWeekPrayerCount:number;journalMonthPrayerCount:number;journalMonthCharity:number;date:string;
   journalToday: {prayers:Record<string,boolean>;charityAmount:number;charityNote:string};journalPrayers:string[];

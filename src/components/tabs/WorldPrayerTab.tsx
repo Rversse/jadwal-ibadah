@@ -3,7 +3,7 @@ import { Globe2, Search, Clock3 } from "lucide-react";
 
 type PrayerResponse={code:number;data?:{timings:Record<string,string>;date:{readable:string};meta?:{timezone?:string}}};
 type WorldPrayer={city:string;country:string;timezone:string;readable:string;timings:Record<string,string>};
-const DATE_FORMAT=new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"2-digit",year:"numeric"});
+function apiDate(date:Date){return String(date.getDate()).padStart(2,"0")+"-"+String(date.getMonth()+1).padStart(2,"0")+"-"+date.getFullYear();}
 function localClock(timeZone:string,now:Date){try{return new Intl.DateTimeFormat("id-ID",{timeZone,hour:"2-digit",minute:"2-digit",second:"2-digit",hour12:false}).format(now);}catch{return "--:--:--";}}
 export default function WorldPrayerTab(){
   const [now,setNow]=useState(()=>new Date());
@@ -17,7 +17,7 @@ export default function WorldPrayerTab(){
     if(!city.trim()||!country.trim()){setError("Isi nama kota dan negara.");return;}
     setLoading(true);setError("");
     try{
-      const date=DATE_FORMAT.format(new Date());
+      const date=apiDate(new Date());
       const params=new URLSearchParams({city:city.trim(),country:country.trim(),method:"3"});
       const response=await fetch("https://api.aladhan.com/v1/timingsByCity/"+date+"?"+params.toString());
       if(!response.ok)throw new Error("Server jadwal salat tidak merespons.");
@@ -33,11 +33,11 @@ export default function WorldPrayerTab(){
     <article className="feature-card">
       <div className="flex items-center gap-2"><Globe2 size={19}/><div><p className="eyebrow-dark">WAKTU SALAT INTERNASIONAL</p><h2 className="text-xl font-semibold text-[#1b3028]">Waktu Salat Dunia</h2></div></div>
       <p className="mt-2 text-sm text-[#77847b]">Cari kota dan negara untuk melihat jadwal salat lokal beserta jam setempat.</p>
-      <div className="mt-4 grid gap-2 sm:grid-cols-2">
-        <label className="field-label">Kota<input value={city} onChange={e=>setCity(e.target.value)} placeholder="Contoh: Tokyo"/></label>
-        <label className="field-label">Negara<input value={country} onChange={e=>setCountry(e.target.value)} placeholder="Contoh: Japan"/></label>
+      <div className="world-search-grid mt-4">
+        <label className="field-label world-search-field">Kota<input value={city} onChange={e=>setCity(e.target.value)} placeholder="Contoh: Tokyo"/></label>
+        <label className="field-label world-search-field">Negara<input value={country} onChange={e=>setCountry(e.target.value)} placeholder="Contoh: Japan"/></label>
       </div>
-      <button className="modal-primary mt-3" onClick={()=>void search()} disabled={loading}><Search size={15}/>{loading?"Memuat jadwal…":"Cari jadwal"}</button>
+      <button className="modal-primary world-search-button" onClick={()=>void search()} disabled={loading}><Search size={15}/>{loading?"Memuat jadwal…":"Cari jadwal"}</button>
       {error&&<p className="mt-3 text-sm text-red-600" role="alert">{error}</p>}
     </article>
     {result&&<article className="feature-card">
