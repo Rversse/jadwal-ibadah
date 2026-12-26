@@ -64,7 +64,7 @@ function getStreak(days:TrackerData["days"],today:string):number{
 function CompassPanel({coordinates}:{coordinates:Coordinates|null}){
   const [heading,setHeading]=useState<number|null>(null);
   const [sensorMessage,setSensorMessage]=useState("");
-  const bearing=coordinates?qiblaBearing(coordinates):null;
+  const bearing=coordinates?qiblaBearing(coordinates):0;
   const requestSensor=async()=>{
     if(!("DeviceOrientationEvent" in window)){setSensorMessage("Sensor kompas tidak tersedia di perangkat ini.");return;}
     try{
