@@ -41,11 +41,12 @@ function DailyCard() {
       if (!active) return;
       const q = results[0].status === "fulfilled" ? results[0].value as unknown as { data?: Array<{ text: string; numberInSurah: number; surah?: { englishName: string } }> } : null;
       const h = results[1].status === "fulfilled" ? results[1].value : null;
-      const arabic = q?.data?.[0]?.text ?? "";
+      const firstAyah = q?.data?.[0];
+      const arabic = firstAyah?.text ?? "";
       const translation = q?.data?.[1]?.text ?? "";
       if (!arabic || !translation) { setError("Ayat harian belum dapat dimuat. Periksa koneksi lalu coba lagi."); setLoading(false); return; }
       const contents = h?.data?.contents ?? h?.contents;
-      const value: DailyContent = { arabic, translation, reference: (q?.data?.[0]?.surah?.englishName ?? "Al-Qur'an") + " · ayat " + q.data?.[0]?.numberInSurah ?? "?" };
+      const value: DailyContent = { arabic, translation, reference: (firstAyah?.surah?.englishName ?? "Al-Qur'an") + " · ayat " + (firstAyah?.numberInSurah ?? "?") };
       if (contents?.arab) { value.hadithArabic = contents.arab; value.hadithTranslation = contents.id; value.hadithReference = "HR. Bukhari No. " + (contents.number ?? (dayOfYear(new Date()) % 100 + 1)); }
       setDaily(value); setLoading(false);
       try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* cache is optional */ }
