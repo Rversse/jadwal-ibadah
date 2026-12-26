@@ -2,7 +2,7 @@ import { ChevronLeft, ChevronRight, MoonStar } from "lucide-react";
 import type { KalenderTabProps } from "./types";
 
 export default function KalenderTab({
-  monthLabel, calendarMonth, setCalendarMonth, calendarLoading, calendarError,
+  monthLabel, setCalendarMonth, calendarLoading, calendarError,
   calendarCells, localizeHoliday, hijriMonths, ramadanDaysAway, nextRamadan, timings,
 }: KalenderTabProps) {
   return (
