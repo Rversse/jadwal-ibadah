@@ -127,30 +127,34 @@ export default function Phase2WorshipPanel({coordinates,calendarDays,now,reminde
   useEffect(()=>{try{localStorage.setItem("jadwal-ibadah-dzikir-count",JSON.stringify(zikrCount));}catch{/* keep session state */}},[zikrCount]);
 
   useEffect(()=>{
-    if(!remindersEnabled||notificationPermission!=="granted"||!todaySunnah.length)return;
+    if(!remindersEnabled||notificationPermission!=="granted"||!reminders.length)return;
     const notifiedKey=`jadwal-ibadah-sunnah-reminded-${today}`;
     if(localStorage.getItem(notifiedKey))return;
     if(now.getHours()===8&&now.getMinutes()===0&&now.getSeconds()<20){
-      new Notification("Pengingat puasa sunnah",{body:`Hari ini: ${todaySunnah.map(item=>item.title).join(", ")}.`,tag:notifiedKey});
+      new Notification("Pengingat puasa sunnah besok",{body:`Besok: ${reminders.map(item=>item.title).join(", ")}.`,tag:notifiedKey});
       localStorage.setItem(notifiedKey,"true");
     }
-  },[todaySunnah,now,remindersEnabled,notificationPermission,today]);
+  },[reminders,now,remindersEnabled,notificationPermission,today]);
 
   const setPrayerStatus=(prayer:string,status:PrayerStatus)=>{
     setTracker(current=>({days:{...current.days,[today]:(()=>{const day={...(current.days[today]??{})};if(day[prayer]===status)delete day[prayer];else day[prayer]=status;return day;})()}}));
   };
   const completed=PRAYERS.filter(prayer=>todayRecord[prayer.key]).length;
   const zikrList=[
-    {id:"subhanallah",arabic:"سُبْحَانَ اللَّهِ",latin:"Subhanallah",meaning:"Mahasuci Allah",target:33},
-    {id:"alhamdulillah",arabic:"الْحَمْدُ لِلَّهِ",latin:"Alhamdulillah",meaning:"Segala puji bagi Allah",target:33},
-    {id:"allahu-akbar",arabic:"اللَّهُ أَكْبَرُ",latin:"Allahu Akbar",meaning:"Allah Mahabesar",target:33},
-    {id:"astaghfirullah",arabic:"أَسْتَغْفِرُ اللَّهَ",latin:"Astaghfirullah",meaning:"Aku memohon ampun kepada Allah",target:3},
-    {id:"subhanallah-wa-bihamdihi",arabic:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",latin:"Subhanallahi wa bihamdihi",meaning:"Mahasuci Allah dan segala puji bagi-Nya",target:100},
+    {id:"morning-bismillah",category:"Pagi & petang",arabic:"بِسْمِ اللَّهِ الَّذِي لَا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلَا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ",latin:"Bismillahil-ladzi la yadurru ma'asmihi syai'un fil-ardhi wa la fis-sama'i wa huwas-sami'ul-'alim.",meaning:"Dengan nama Allah, yang bersama nama-Nya tidak ada sesuatu pun di bumi dan di langit dapat membahayakan. Dia Maha Mendengar lagi Maha Mengetahui.",target:3,source:"Sunan Abi Dawud 5088; Jami' at-Tirmidzi 3388"},
+    {id:"morning-raditu",category:"Pagi & petang",arabic:"رَضِيتُ بِاللَّهِ رَبًّا وَبِالْإِسْلَامِ دِينًا وَبِمُحَمَّدٍ نَبِيًّا",latin:"Raditu billahi rabba, wa bil-islami dina, wa bi Muhammadin nabiyya.",meaning:"Aku rida Allah sebagai Tuhanku, Islam sebagai agamaku, dan Muhammad sebagai nabiku.",target:3,source:"Sunan Abi Dawud 5072; Jami' at-Tirmidzi 3389"},
+    {id:"morning-subhanallah",category:"Pagi & petang",arabic:"سُبْحَانَ اللَّهِ وَبِحَمْدِهِ",latin:"Subhanallahi wa bihamdihi.",meaning:"Mahasuci Allah dan segala puji bagi-Nya.",target:100,source:"Sahih Muslim 2692"},
+    {id:"after-istighfar",category:"Setelah salat",arabic:"أَسْتَغْفِرُ اللَّهَ",latin:"Astaghfirullah.",meaning:"Aku memohon ampun kepada Allah.",target:3,source:"Sahih Muslim 591"},
+    {id:"after-subhanallah",category:"Setelah salat",arabic:"سُبْحَانَ اللَّهِ",latin:"Subhanallah.",meaning:"Mahasuci Allah.",target:33,source:"Sahih Muslim 597"},
+    {id:"after-alhamdulillah",category:"Setelah salat",arabic:"الْحَمْدُ لِلَّهِ",latin:"Alhamdulillah.",meaning:"Segala puji bagi Allah.",target:33,source:"Sahih Muslim 597"},
+    {id:"after-allahu-akbar",category:"Setelah salat",arabic:"اللَّهُ أَكْبَرُ",latin:"Allahu Akbar.",meaning:"Allah Mahabesar.",target:34,source:"Sahih Muslim 597"},
   ];
-  const [activeZikr,setActiveZikr]=useState("subhanallah");
-  const selectedZikr=zikrList.find(item=>item.id===activeZikr)??zikrList[0];
+  const [zikrCategory,setZikrCategory]=useState("Pagi & petang");
+  const visibleZikr=zikrList.filter(item=>item.category===zikrCategory);
+  const [activeZikr,setActiveZikr]=useState("morning-bismillah");
+  const selectedZikr=zikrList.find(item=>item.id===activeZikr)??visibleZikr[0]??zikrList[0];
   const count=zikrCount[activeZikr]??0;
-  const incrementZikr=()=>{setZikrCount(value=>({...value,[activeZikr]:Math.min(1000000,(value[activeZikr]??0)+1)}));if("vibrate" in navigator)navigator.vibrate?.(20);};
+  const incrementZikr=()=>{setZikrCount(value=>({...value,[activeZikr]:Math.min(1000000,(value[activeZikr]??0)+1)}));if(typeof navigator!=="undefined"&&"vibrate" in navigator)navigator.vibrate?.(20);};
 
   return <div className="phase2-stack">
     <section className="phase2-card">
@@ -189,9 +193,10 @@ export default function Phase2WorshipPanel({coordinates,calendarDays,now,reminde
     <section className="phase2-card">
       <h2 className="font-semibold">Dzikir harian dan setelah salat</h2>
       <p className="mt-1 text-xs text-slate-500">Hitungan dzikir tersimpan lokal di perangkat ini.</p>
-      <label className="phase2-label mt-3">Pilih dzikir<select value={activeZikr} onChange={event=>setActiveZikr(event.target.value)}>{zikrList.map(item=><option key={item.id} value={item.id}>{item.latin}</option>)}</select></label>
+      <label className="phase2-label mt-3">Waktu dzikir<select value={zikrCategory} onChange={event=>{const category=event.target.value;setZikrCategory(category);const first=zikrList.find(item=>item.category===category);if(first)setActiveZikr(first.id);}}><option>Pagi & petang</option><option>Setelah salat</option></select></label>
+      <label className="phase2-label mt-3">Pilih bacaan<select value={activeZikr} onChange={event=>setActiveZikr(event.target.value)}>{visibleZikr.map(item=><option key={item.id} value={item.id}>{item.latin}</option>)}</select></label>
       <div className="mt-4 rounded-xl bg-slate-50 p-4 text-center">
-        <p className="phase2-arabic" lang="ar" dir="rtl">{selectedZikr.arabic}</p><p className="mt-2 font-semibold">{selectedZikr.latin}</p><p className="mt-1 text-sm text-slate-500">{selectedZikr.meaning}</p>
+        <p className="phase2-arabic" lang="ar" dir="rtl">{selectedZikr.arabic}</p><p className="mt-2 font-semibold">{selectedZikr.latin}</p><p className="mt-1 text-sm text-slate-500">{selectedZikr.meaning}</p><p className="mt-2 text-[11px] text-slate-500">Sumber: {selectedZikr.source}</p>
         <p className="mt-3 font-mono text-4xl font-semibold tabular-nums">{count}<span className="text-base text-slate-400"> / {selectedZikr.target}</span></p>
         <div className="mt-3 flex justify-center gap-2"><button className="phase2-secondary" onClick={()=>setZikrCount(value=>({...value,[activeZikr]:0}))}><RotateCcw size={14}/> Reset</button><button className="phase2-primary" onClick={incrementZikr}>Tambah hitungan</button></div>
       </div>
