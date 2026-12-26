@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { BookOpen, ChevronLeft, ChevronRight, Download, LoaderCircle, Search, Sparkles } from "lucide-react";
+import { ChevronLeft, ChevronRight, Download, LoaderCircle, Search, Sparkles } from "lucide-react";
 
 type ApiEnvelope<T> = { code?: number; data?: T; status?: string };
 type SurahMeta = { number: number; name: string; englishName: string; englishNameTranslation: string; numberOfAyahs: number; revelationType: string };
@@ -13,7 +13,6 @@ const QURAN_API = "https://api.alquran.cloud/v1";
 const EQURAN_API = "https://equran.id/api/v2/imsakiyah";
 const DAILY_CACHE = "jadwal-ibadah-daily-content-v1";
 const SURAHS_CACHE = "jadwal-ibadah-surah-list-v1";
-const ID_MONTHS = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
 
 async function getJson<T>(url: string): Promise<T> {
   const response = await fetch(url, { headers: { Accept: "application/json" } });
@@ -46,7 +45,7 @@ function DailyCard() {
       const translation = q?.data?.[1]?.text ?? "";
       if (!arabic || !translation) { setError("Ayat harian belum dapat dimuat. Periksa koneksi lalu coba lagi."); setLoading(false); return; }
       const contents = h?.data?.contents ?? h?.contents;
-      const value: DailyContent = { arabic, translation, reference: (q?.data?.[0]?.surah?.englishName ?? "Al-Qur'an") + " · ayat " + q.data[0].numberInSurah };
+      const value: DailyContent = { arabic, translation, reference: (q?.data?.[0]?.surah?.englishName ?? "Al-Qur'an") + " · ayat " + q.data?.[0]?.numberInSurah ?? "?" };
       if (contents?.arab) { value.hadithArabic = contents.arab; value.hadithTranslation = contents.id; value.hadithReference = "HR. Bukhari No. " + (contents.number ?? (dayOfYear(new Date()) % 100 + 1)); }
       setDaily(value); setLoading(false);
       try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* cache is optional */ }
