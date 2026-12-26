@@ -2,6 +2,7 @@ import {
   Bell, BellRing, CalendarDays, Clock3, Compass, MapPin, MoonStar, Sun, LoaderCircle,
 } from "lucide-react";
 import type { BerandaTabProps } from "./types";
+import Phase3ContentPanel from "../Phase3ContentPanel";
 
 export default function BerandaTab({
   date, clock, location, locationBusy, detectLocation, openLocationPicker,
@@ -50,6 +51,8 @@ export default function BerandaTab({
       </div>
       {!location && <p className="mt-3 text-xs text-[#849087]">Aktifkan GPS atau pilih lokasi untuk menampilkan jadwal salat.</p>}
     </section>
+
+    <Phase3ContentPanel mode="daily" />
 
     <section className="mt-5 grid gap-3 lg:grid-cols-[1fr_1fr]">
       <article className="next-card">
