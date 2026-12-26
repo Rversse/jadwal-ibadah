@@ -12,9 +12,9 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["favicon.svg", "pwa-192.png", "pwa-512.png", "pwa-maskable-512.png"],
       manifest: {
-        name: "Jadwal Ibadah Keluarga",
-        short_name: "Jadwal Ibadah",
-        description: "Jadwal salat dan pengingat ibadah harian.",
+        name: "Lentera Istiqamah",
+        short_name: "Lentera",
+        description: "Jadwal salat, Al-Qur’an, dan panduan ibadah harian.",
         theme_color: "#17382d",
         background_color: "#f3f6f0",
         display: "standalone",

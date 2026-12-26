@@ -356,3 +356,55 @@ button{cursor:pointer;touch-action:manipulation}
   .phase3-content-table{min-width:0!important;font-size:9px!important}
   .phase3-content-table th,.phase3-content-table td{padding:5px 3px!important;color:#111!important;border-color:#bbb!important}
 }
+
+/* Lentera Istiqamah compact rework */
+.app-nav{display:flex;gap:5px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;padding:6px;margin-top:12px}
+.app-nav::-webkit-scrollbar{display:none}
+.app-nav-item{flex:0 0 auto;min-width:max-content;padding:9px 13px;white-space:nowrap}
+.prayer-card-compact{display:flex;min-height:66px;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px}
+.prayer-card-compact .prayer-icon{width:34px;height:34px;flex:0 0 34px}
+.compact-disclosure{border:1px solid #e3e9e1;border-radius:16px;background:#ffffffd9;padding:0 14px}
+.compact-disclosure>summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;cursor:pointer;font-size:13px;font-weight:650;color:#294437;list-style:none}
+.compact-disclosure>summary::-webkit-details-marker{display:none}
+.compact-disclosure>summary:after{content:"+";font-size:19px;color:#8b9a8e}
+.compact-disclosure[open]>summary:after{content:"−"}
+.tasbih-orb{width:min(72vw,260px);aspect-ratio:1;border:10px solid #dfe9dd;border-radius:50%;background:radial-gradient(circle at 35% 25%,#fff 0%,#f3f7f0 55%,#e4eee2 100%);box-shadow:inset 0 0 0 2px #fff,0 10px 28px #17382d18;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#17382d;transition:transform .16s ease,box-shadow .16s ease;user-select:none}
+.tasbih-orb:active{transform:scale(.96);box-shadow:inset 0 0 0 2px #fff,0 4px 12px #17382d20}
+.tasbih-orb-label{font-size:10px;letter-spacing:.18em;color:#809084;font-weight:700}
+.tasbih-orb strong{font-size:clamp(42px,10vw,64px);line-height:1.15;font-variant-numeric:tabular-nums}
+.tasbih-orb small{font-size:12px;color:#7c8c80}
+.tasbih-orb-hint{margin-top:12px;font-size:10px;color:#829184}
+.calendar-day-cell{min-height:42px;border:1px solid #edf0eb;border-radius:9px;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:#253a2f}
+.calendar-day-cell span{font-size:12px;font-weight:650;line-height:1.2}
+.calendar-day-cell small{font-size:9px;color:#91a095;line-height:1.1}
+.calendar-day-cell.holiday{background:#fff3f2;border-color:#f4ceca;color:#c33b35}
+.calendar-day-cell.holiday small{color:#ce6b65}
+.calendar-day-cell.joint-leave{background:#fff8e9;border-color:#ead9ad;color:#956c1f}
+.calendar-day-cell.joint-leave small{color:#a7864b}
+.dua-accordion{border:1px solid #e7ece5;border-radius:13px;background:#fff;overflow:hidden}
+.dua-accordion>summary{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;cursor:pointer;list-style:none}
+.dua-accordion>summary::-webkit-details-marker{display:none}
+.dua-accordion>summary span{display:grid;gap:3px}
+.dua-accordion>summary small{font-size:10px;color:#9a865a}
+.dua-accordion>summary strong{font-size:13px;color:#1b3028}
+.dua-accordion[open]>summary{border-bottom:1px solid #edf0eb}
+.dua-accordion-content{padding:14px}
+.dua-arabic{font-size:clamp(25px,5vw,34px);line-height:2.05;color:#203c2d;text-align:center;background:transparent}
+.world-prayer-row{display:flex;align-items:center;justify-content:space-between;gap:8px;border:1px solid #e7ece5;border-radius:12px;padding:12px;background:#fbfcfa}
+.world-prayer-row span{font-size:12px;color:#77847b}
+.world-prayer-row strong{font-family:ui-monospace,monospace;font-size:20px;color:#1b3028}
+.phase3-content-arabic{font-size:clamp(28px,5vw,38px);line-height:2.1;color:#203c2d}
+.imsak-print-heading{font-size:14px}
+@media(max-width:640px){.app-nav{margin-inline:-4px}.app-nav-item{padding:8px 11px;font-size:11px}.prayer-card-compact{min-height:60px;padding:10px 12px}.calendar-day-cell{min-height:38px}.tasbih-panel{padding:16px}}
+@media print{
+  @page{size:A4 portrait;margin:12mm}
+  body{background:#fff!important;color:#111!important}
+  body *{visibility:hidden!important}
+  .imsak-print-area,.imsak-print-area *{visibility:visible!important}
+  .imsak-print-area{position:absolute!important;inset:0!important;width:100%!important;border:0!important;box-shadow:none!important;background:#fff!important;color:#111!important;padding:0!important;margin:0!important}
+  .imsak-no-print{display:none!important}
+  .phase3-content-table{width:100%!important;border-collapse:collapse!important;font-size:9pt!important}
+  .phase3-content-table th,.phase3-content-table td{border:1px solid #999!important;padding:5px!important;color:#111!important;background:#fff!important}
+  .phase3-content-table th{font-weight:700!important}
+  .phase3-content-table td small{display:block;color:#444!important}
+}
