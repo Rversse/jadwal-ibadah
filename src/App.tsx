@@ -8,7 +8,7 @@ import {
   loadLocation, saveLocation,
   type Coordinates, type PrayerLocation, type Region,
 } from "./services/locationService";
-import { addMinutes, formatCountdown, minutesUntil, type PrayerDay } from "./services/prayerApi";
+import { addMinutes, formatCountdown, minutesUntil, } from "./services/prayerApi";
 import { usePrayerSchedule } from "./hooks/usePrayerSchedule";
 import { useThemePreference } from "./hooks/useTheme";
 import OfflineBadge from "./components/OfflineBadge";
