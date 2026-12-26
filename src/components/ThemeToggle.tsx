@@ -1,9 +1,8 @@
-import type { Dispatch, SetStateAction } from "react";
 import type { ThemePreference } from "../hooks/useTheme";
 
 type ThemeToggleProps = {
   preference: ThemePreference;
-  onChange: Dispatch<SetStateAction<ThemePreference>>;
+  onChange: (value: ThemePreference) => void;
 };
 
 export default function ThemeToggle({ preference, onChange }: ThemeToggleProps) {
