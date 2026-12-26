@@ -18,7 +18,6 @@ import BerandaTab from "./components/tabs/BerandaTab";
 import IbadahTab from "./components/tabs/IbadahTab";
 import KalenderTab from "./components/tabs/KalenderTab";
 import PanduanTab from "./components/tabs/PanduanTab";
-import Phase3ContentPanel from "./components/Phase3ContentPanel";
 import type {
   BerandaTabProps, IbadahTabProps, KalenderTabProps, PanduanTabProps,
 } from "./components/tabs/types";
